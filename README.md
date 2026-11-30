@@ -2,9 +2,9 @@
 
 **A Full-Stack Machine Learning and DevOps Research Prototype**
 
-An IoT network intrusion detection system developed using Python, Scikit-learn, Flask, Angular, Git, GitHub Actions, and GitHub Pages.
+An IoT network intrusion detection system developed using Python, Scikit-learn, Flask, Angular, Docker, Git, GitHub Actions, and GitHub Pages.
 
-The project trains a Random Forest classifier on the IoTID20 dataset, exposes the fitted model through a REST API, and provides a web interface for classifying network traffic as **Normal** or **Anomaly**.
+The project trains a Random Forest classifier on the IoTID20 dataset, exposes the fitted model through a REST API, and provides a web interface for classifying network traffic as **Normal** or **Anomaly**. Both services can be run locally with Docker Compose.
 
 ## Live Project
 
@@ -15,7 +15,7 @@ The project trains a Random Forest classifier on the IoTID20 dataset, exposes th
 | GitHub Actions | [View CI/CD Workflows](https://github.com/Huzaif072/iotid20-intrusion-detection/actions) |
 | Dataset | [IoTID20 on Kaggle](https://www.kaggle.com/datasets/rohulaminlabid/iotid20-dataset) |
 
-**Note:** The deployed GitHub Pages website is a static demonstration. Live predictions require the Flask backend and trained model running locally.
+**Note:** The deployed GitHub Pages website is a static demonstration. Live predictions require the Flask backend and trained model running locally or through Docker Compose.
 
 ---
 
@@ -37,7 +37,8 @@ The application accepts 83 network traffic features, processes them using a fitt
 - Build an interactive frontend using Angular.
 - Integrate frontend and backend components.
 - Implement automated backend tests.
-- Configure continuous integration using GitHub Actions.
+- Containerize the frontend and backend with Docker and run them with Docker Compose.
+- Configure continuous integration using GitHub Actions, including a Docker image build.
 - Deploy a static Angular demonstration using GitHub Pages.
 
 ## 2. Technology Stack
@@ -45,16 +46,17 @@ The application accepts 83 network traffic features, processes them using a fitt
 | Component | Technology |
 |---|---|
 | Programming Language | Python 3.12 |
-| Machine Learning | Scikit-learn |
+| Machine Learning | Scikit-learn 1.9.1 |
 | Data Processing | Pandas, NumPy |
 | Model Serialization | Joblib |
 | Backend | Flask |
 | Frontend | Angular 22, TypeScript |
 | Frontend Runtime | Node.js 24 |
 | Testing | Pytest |
+| Containerization | Docker, Docker Compose |
 | Version Control | Git |
 | Repository Hosting | GitHub |
-| Continuous Integration | GitHub Actions |
+| Continuous Integration | GitHub Actions (tests, Angular build, Docker image build) |
 | Static Deployment | GitHub Pages |
 | Research Environment | Jupyter Notebook |
 
@@ -62,7 +64,7 @@ The application accepts 83 network traffic features, processes them using a fitt
 
 **Dataset:** IoTID20 (IoT Intrusion Detection Dataset 2020)
 
-**Source:** [Kaggle — IoTID20 Dataset](https://www.kaggle.com/datasets/rohulaminlabid/iotid20-dataset)
+**Source:** [Kaggle: IoTID20 Dataset](https://www.kaggle.com/datasets/rohulaminlabid/iotid20-dataset)
 
 The dataset contains network flow information relevant to detecting attacks against IoT networks.
 
@@ -172,11 +174,14 @@ iotid20_lab/
 |-- .github/
 |   |-- workflows/
 |       |-- ci.yml
+|       |-- docker-build.yml
 |       |-- pages.yml
 |
 |-- backend/
 |   |-- app.py
 |   |-- requirements.txt
+|   |-- Dockerfile
+|   |-- .dockerignore
 |   |-- test_api.py
 |   |-- test_pipeline.py
 |   |-- tests/
@@ -198,7 +203,10 @@ iotid20_lab/
 |   |-- angular.json
 |   |-- package.json
 |   |-- package-lock.json
-|   |-- proxy.conf.json
+|   |-- proxy.conf.json         # Proxy for local development
+|   |-- proxy.conf.docker.json  # Proxy for Docker Compose
+|   |-- Dockerfile
+|   |-- .dockerignore
 |
 |-- notebooks/
 |   |-- IoTID20_Research_Reproduction.ipynb
@@ -207,6 +215,7 @@ iotid20_lab/
 |   |-- download_dataset.py
 |   |-- train_model.py
 |
+|-- compose.yaml
 |-- .gitignore
 |-- README.md
 |-- requirements-training.txt
@@ -223,18 +232,19 @@ Install:
 - Python 3.12
 - Node.js 24
 - Git
+- Docker Desktop (only needed for the Docker Compose workflow)
 - A code editor such as Visual Studio Code
 
 The following instructions use Windows PowerShell.
 
-### Step 1 — Clone the Repository
+### Step 1: Clone the Repository
 
 ```powershell
 git clone https://github.com/Huzaif072/iotid20-intrusion-detection.git
 cd iotid20-intrusion-detection
 ```
 
-### Step 2 — Create a Python Virtual Environment
+### Step 2: Create a Python Virtual Environment
 
 ```powershell
 py -3.12 -m venv .venv
@@ -242,7 +252,7 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
 .\.venv\Scripts\Activate.ps1
 ```
 
-### Step 3 — Install Python Dependencies
+### Step 3: Install Python Dependencies
 
 ```powershell
 python -m pip install --upgrade pip
@@ -251,7 +261,9 @@ python -m pip install -r requirements-training.txt
 python -m pip install kagglehub
 ```
 
-### Step 4 — Download IoTID20
+`backend/requirements.txt` pins exact versions (including scikit-learn 1.9.1) so that the local environment, the CI runners, and the Docker image all load the saved model with the same library versions.
+
+### Step 4: Download IoTID20
 
 ```powershell
 python scripts\download_dataset.py
@@ -261,7 +273,7 @@ The downloader obtains the dataset from Kaggle and places the CSV files under `d
 
 Internet access is required. Kaggle authentication may also be required depending on the download environment.
 
-### Step 5 — Train the Model
+### Step 5: Train the Model
 
 ```powershell
 python scripts\train_model.py
@@ -296,7 +308,7 @@ From the project root, with the virtual environment active:
 python backend\app.py
 ```
 
-The Flask development server runs at:
+The Flask development server listens on all interfaces (`0.0.0.0`, port 5000) so that it is reachable from a Docker container. On your own computer, open it at:
 
 `http://127.0.0.1:5000`
 
@@ -345,7 +357,7 @@ Open:
 
 `http://localhost:4200`
 
-The Angular development server uses a proxy configuration to forward API requests to the locally running Flask backend.
+The Angular development server uses a proxy configuration (`proxy.conf.json`) to forward API requests to the locally running Flask backend.
 
 ### Input Methods
 
@@ -369,6 +381,49 @@ After submitting a valid network flow, the application displays:
 - Research prototype disclaimer
 
 The application is a research demonstration rather than a production intrusion prevention system.
+
+### Running Both Services with Docker Compose
+
+As an alternative to starting Flask and Angular manually, both services can be built and started with Docker Compose.
+
+**Prerequisites:**
+
+- Docker Desktop is running (the status shows "Engine running").
+- The trained model files already exist from Step 5: `backend/models/model_bundle.joblib` and `backend/test_payload.json`. Both must exist before starting Compose. If `test_payload.json` is missing, Docker creates an empty folder with that name and the `/sample` endpoint will fail.
+- Local `python backend\app.py` and `npm start` sessions are stopped, so that ports 5000 and 4200 are free.
+
+From the project root:
+
+```powershell
+docker compose up --build
+```
+
+Then open:
+
+- Frontend: `http://localhost:4200`
+- API health check: `http://localhost:5000/health`
+
+Useful commands:
+
+```powershell
+docker compose ps          # container status and ports
+docker compose logs -f     # follow service logs
+docker compose down        # stop and remove containers and network
+```
+
+**How the containers are configured:**
+
+| Item | Configuration |
+|---|---|
+| Backend image | `python:3.12-slim`, installs pinned `requirements.txt`, copies `app.py` |
+| Frontend image | `node:24-alpine`, installs dependencies with `npm ci`, runs the Angular development server on `0.0.0.0:4200` |
+| Trained model | Not baked into the image. `backend/models` and `backend/test_payload.json` are mounted read-only into the backend container |
+| API routing | The frontend container uses `proxy.conf.docker.json`, which forwards `/api` requests to the Compose service name `backend` on port 5000 |
+| Ignored build files | `.dockerignore` files keep virtual environments, `node_modules`, caches, and generated model files out of the build contexts |
+
+The trained model is a generated artifact, so keeping it out of the image and out of Git keeps the repository small and the CI build independent of local training. If `/health` returns `untrained`, the model volume was not found; check that the model files exist and rerun `python scripts\train_model.py` if needed.
+
+Both servers in this setup are development servers intended for local demonstration, not hardened production deployments.
 
 ## 11. Automated Testing
 
@@ -406,7 +461,7 @@ The live integration test requires the trained model and running Flask server.
 
 GitHub Actions automatically checks the project when changes are pushed to the `main` branch or submitted through a pull request.
 
-**Workflow:** `.github/workflows/ci.yml`
+**Workflow:** `.github/workflows/ci.yml` (Full-stack CI)
 
 The workflow includes:
 
@@ -420,7 +475,14 @@ The workflow includes:
 - Install frontend dependencies.
 - Build the Angular application.
 
-The CI workflow does not retrain the full Random Forest model or reproduce the research paper.
+**Workflow:** `.github/workflows/docker-build.yml` (Docker Build)
+
+The workflow includes:
+- Check out the repository on a GitHub-hosted Ubuntu runner.
+- Validate `compose.yaml` with `docker compose config`.
+- Build the backend and frontend Docker images with `docker compose build`.
+
+The CI workflows do not retrain the full Random Forest model, start the containers, load the trained model, or reproduce the research paper. A successful Docker build shows that the configured images build from the committed files; it does not show model accuracy, production readiness, or continuous deployment.
 
 [View GitHub Actions](https://github.com/Huzaif072/iotid20-intrusion-detection/actions)
 
@@ -443,9 +505,10 @@ Therefore:
 | Environment | Functionality |
 |---|---|
 | Local Angular + Flask | Complete network traffic prediction |
+| Docker Compose (local) | Complete network traffic prediction in containers |
 | GitHub Pages | Static demonstration of the frontend |
 
-For real predictions, use the local development environment with Flask and the trained model available.
+For real predictions, use the local development environment or Docker Compose with the trained model available.
 
 ## 14. Reproducibility and Limitations
 
@@ -461,6 +524,8 @@ Important limitations include:
 - The system has not been validated as a production security control.
 - GitHub Pages cannot provide server-side inference.
 - CI tests validate application behavior but do not establish model accuracy or paper reproduction.
+- Docker Compose runs development servers and serves the Random Forest baseline only. A successful image build does not establish model accuracy or production readiness.
+- The Flask development server listens on all network interfaces so that it works inside a container; do not expose it to untrusted networks.
 
 ## 15. Future Improvements
 
@@ -479,13 +544,15 @@ These are possible future improvements and are not claimed as implemented featur
 
 ## 16. References
 
-1. [IoTID20 Dataset — Kaggle](https://www.kaggle.com/datasets/rohulaminlabid/iotid20-dataset)
+1. [IoTID20 Dataset: Kaggle](https://www.kaggle.com/datasets/rohulaminlabid/iotid20-dataset)
 2. Zaki, Yaseen, Imran, and Kazim (2026), *Attention-Enhanced Hybrid Deep Learning for Intrusion Detection in IoT Networks*, IET Networks. https://doi.org/10.1049/ntw2.70037
 3. [Scikit-learn Documentation](https://scikit-learn.org/)
 4. [Flask Documentation](https://flask.palletsprojects.com/)
 5. [Angular Documentation](https://angular.dev/)
-6. [GitHub Actions Documentation](https://docs.github.com/en/actions)
-7. [GitHub Pages Documentation](https://docs.github.com/en/pages)
+6. [Docker Documentation](https://docs.docker.com/)
+7. [Docker Compose Documentation](https://docs.docker.com/compose/)
+8. [GitHub Actions Documentation](https://docs.github.com/en/actions)
+9. [GitHub Pages Documentation](https://docs.github.com/en/pages)
 
 ---
 
