@@ -1,0 +1,17 @@
+services:
+  backend:
+    build: ./backend
+    container_name: iotid20-backend
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./backend/models:/app/models:ro
+      - ./backend/test_payload.json:/app/test_payload.json:ro
+
+  frontend:
+    build: ./frontend
+    container_name: iotid20-frontend
+    ports:
+      - "4200:4200"
+    depends_on:
+      - backend
