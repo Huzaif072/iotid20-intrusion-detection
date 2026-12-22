@@ -1,0 +1,13 @@
+\begin{tabular}{llrrrccccc}
+\toprule
+Exp. & Setting & Feat. & Train & Test & Acc. & Macro F1 & Norm. rec. & Anom. rec. & FPR \\
+\midrule
+A & All rows, identifiers kept, random split & 83 & 500\,626 & 125\,157 & 0.9987 $\pm$ 0.0001 & 0.9945 $\pm$ 0.0005 & 0.9798 $\pm$ 0.0020 & 1.0000 $\pm$ 0.0000 & 0.0202 $\pm$ 0.0020 \\
+A\_noid & All rows, identifiers removed, random split & 79 & 500\,626 & 125\,157 & 0.9977 $\pm$ 0.0002 & 0.9900 $\pm$ 0.0008 & 0.9640 $\pm$ 0.0033 & 1.0000 $\pm$ 0.0000 & 0.0360 $\pm$ 0.0033 \\
+B & Deduplicated, identifiers kept, random split & 83 & 329\,364 & 82\,341 & 0.9981 $\pm$ 0.0002 & 0.9945 $\pm$ 0.0005 & 0.9804 $\pm$ 0.0019 & 1.0000 $\pm$ 0.0000 & 0.0196 $\pm$ 0.0019 \\
+C & Deduplicated, identifiers removed, random split & 79 & 329\,364 & 82\,341 & 0.9971 $\pm$ 0.0002 & 0.9913 $\pm$ 0.0005 & 0.9701 $\pm$ 0.0017 & 0.9999 $\pm$ 0.0000 & 0.0299 $\pm$ 0.0017 \\
+C2 & Deduplicated in reduced space, identifiers removed, random split & 79 & 209\,138 & 52\,285 & 0.9950 $\pm$ 0.0003 & 0.9865 $\pm$ 0.0009 & 0.9548 $\pm$ 0.0035 & 0.9998 $\pm$ 0.0001 & 0.0452 $\pm$ 0.0035 \\
+D1 & C2 data, group split by Flow\_ID & 79 & 204\,760 & 56\,662 & 0.9229 $\pm$ 0.0074 & 0.9099 $\pm$ 0.0047 & 0.7871 $\pm$ 0.0046 & 0.9945 $\pm$ 0.0010 & 0.2129 $\pm$ 0.0046 \\
+D2 & C2 data, group split by Src\_IP & 79 & 192\,142 & 69\,281 & 0.9861 $\pm$ 0.0006 & 0.8565 $\pm$ 0.0049 & 0.6480 $\pm$ 0.0090 & 0.9957 $\pm$ 0.0007 & 0.3520 $\pm$ 0.0090 \\
+\bottomrule
+\end{tabular}

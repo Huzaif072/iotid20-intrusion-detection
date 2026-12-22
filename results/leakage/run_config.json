@@ -1,0 +1,26 @@
+{
+  "python": "3.12.10",
+  "platform": "macOS-15.8.3-x86_64-i386-64bit",
+  "numpy": "2.5.5",
+  "pandas": "2.3.3",
+  "scikit_learn": "1.9.1",
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "n_jobs": 2,
+  "model": "RandomForest(n_estimators=50, max_depth=15, min_samples_leaf=4, max_features=sqrt)",
+  "feature_selection": "SelectKBest(f_classif), k=min(70, encoded features)",
+  "split": "80/20",
+  "recorded_baseline_for_comparison": {
+    "accuracy": 0.9986656759110557,
+    "macro_f1": 0.9943800273499405
+  },
+  "baseline_reproduction": {
+    "accuracy_diff_vs_recorded": 0.0,
+    "macro_f1_diff_vs_recorded": 0.0
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "source_file": "IoT Network Intrusion Dataset.csv",
+  "source_sha256": "2b4df767b8fb0986cfb3f819ec13c4237e27789d4764de111ab0292758cc3749",
+  "source_bytes": 308528901,
+  "debug_row_limit": null,
+  "label_classes": [
+    "Anomaly",
+    "Normal"
+  ],
+  "positive_class": "Anomaly",
+  "rows": 625783,
+  "feature_columns": 83,
+  "class_counts": {
+    "Anomaly": 585710,
+    "Normal": 40073
+  },
+  "missing_cells": 736,
+  "identifier_columns_found": [
+    "Flow_ID",
+    "Src_IP",
+    "Dst_IP",
+    "Timestamp"
+  ],
+  "identifier_columns_expected_but_missing": [],
+  "exact_duplicate_full_records": 214078,
+  "exact_duplicate_predictor_rows": 214078,
+  "duplicate_full_records_by_class": {
+    "Anomaly": 212603,
+    "Normal": 1475
+  },
+  "identical_predictors_with_conflicting_labels_groups": 0,
+  "rows_in_conflicting_label_groups": 0,
+  "features_after_identifier_removal": 79,
+  "exact_duplicate_full_records_after_identifier_removal": 364360,
+  "identifier_stats": {
+    "Flow_ID": {
+      "unique_values": 64064,
+      "null_count": 0,
+      "rows_sharing_value_with_another_row": 565483,
+      "largest_value_share_of_rows": 0.08285939375150811,
+      "label_pure_row_fraction": 0.9982837501178523
+    },
+    "Src_IP": {
+      "unique_values": 57985,
+      "null_count": 0,
+      "rows_sharing_value_with_another_row": 568081,
+      "largest_value_share_of_rows": 0.35490897004233096,
+      "label_pure_row_fraction": 0.22969783455287215
+    },
+    "Dst_IP": {
+      "unique_values": 478,
+      "null_count": 0,
+      "rows_sharing_value_with_another_row": 625718,
+      "largest_value_share_of_rows": 0.2629218115544845,
+      "label_pure_row_fraction": 0.3083241315280217
+    },
+    "Timestamp": {
+      "unique_values": 4304,
+      "null_count": 0,
+      "rows_sharing_value_with_another_row": 625500,
+      "largest_value_share_of_rows": 0.005096015711516612,
+      "label_pure_row_fraction": 1.0,
+      "timestamp_parse_rate": 1.0,
+      "timestamp_min": "2019-05-20 04:56:14",
+      "timestamp_max": "2019-09-10 01:54:23"
+    }
+  }
+}

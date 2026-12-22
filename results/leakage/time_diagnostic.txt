@@ -1,0 +1,24 @@
+Timestamp column: Timestamp
+Parsed: 100.0000% of 625,783 rows
+
+Per class: rows, first time, last time
+  Anomaly: 585,710 rows, 2019-05-26 22:06:14 to 2019-09-10 01:54:23
+  Normal: 40,073 rows, 2019-05-20 04:56:14 to 2019-05-20 05:01:15
+
+Rows per calendar day and class:
+y           Anomaly  Normal
+day                        
+2019-05-20        0   40073
+2019-05-26    44666       0
+2019-05-31    19263       0
+2019-06-03    16114       0
+2019-06-04    14725       0
+2019-07-11    75265       0
+2019-07-25   294496       0
+2019-08-20    38397       0
+2019-09-04    19820       0
+2019-09-10    62964       0
+
+Chronological 80/20 cut at 2019-07-25 03:27:20
+  train (earlier 80%): 500,626 rows, class counts {'Anomaly': 460553, 'Normal': 40073}, 2019-05-20 04:56:14 to 2019-07-25 03:27:20
+  test (later 20%): 125,157 rows, class counts {'Anomaly': 125157}, 2019-07-25 03:27:20 to 2019-09-10 01:54:23
