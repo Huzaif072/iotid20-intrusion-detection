@@ -17,6 +17,7 @@ Research/teaching prototype only.
 from pathlib import Path
 import json
 import logging
+import os
 
 import joblib
 import numpy as np
@@ -29,8 +30,9 @@ from flask import Flask, jsonify, request
 # -------------------------------------------------------
 
 BASE = Path(__file__).resolve().parent
-MODEL_PATH = BASE / "models" / "model_bundle.joblib"
-SAMPLE_PATH = BASE / "test_payload.json"
+# Overridable through environment variables (set in compose.yaml / .env).
+MODEL_PATH = Path(os.environ.get("MODEL_PATH", BASE / "models" / "model_bundle.joblib"))
+SAMPLE_PATH = Path(os.environ.get("SAMPLE_PATH", BASE / "test_payload.json"))
 
 app = Flask(__name__)
 
