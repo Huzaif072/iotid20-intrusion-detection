@@ -24,7 +24,7 @@ The full file is over 100 MB, so it is **not** in Git. The brief allows a docume
 
 Drawn by `python dataset/preprocess.py sample` (seed 42). Re-running it on the full file reproduces `iotid20_sample.csv` byte for byte.
 
-1. Exact duplicate rows are removed first (the full file contains 164,087 of them).
+1. Rows whose 83 input features duplicate another row are removed first. This is the definition the leakage audit uses: **214,078 of 625,783 rows (34.2 %)** are such duplicates. (Comparing all 86 columns, including `Cat` and `Sub_Cat`, finds 164,087.)
 2. 2,500 `Normal` rows are drawn at random.
 3. 2,500 `Anomaly` rows are drawn, spread evenly over the 8 attack sub-categories (312 or 313 each).
 
@@ -54,7 +54,7 @@ Full-file class balance for comparison: 585,710 `Anomaly` (93.6 %) and 40,073 `N
 
 ## Known issues (relevant to the research gap)
 
-- **Duplicates.** 164,087 of 625,783 rows (26 %) are exact duplicates. With a random split, copies of a row land in both train and test.
+- **Duplicates.** 214,078 of 625,783 rows (34.2 %) repeat the input features of another row (`results/leakage/audit.json`). With a random split, copies of a row land in both train and test.
 - **Identifier columns.** `Flow_ID`, `Src_IP`, `Dst_IP` and `Timestamp` identify a flow or a moment in the capture rather than describe behaviour. The leakage experiments in `results/leakage/` measure what happens when they are removed (83 features become 79).
 - **Row count.** The base paper reports about 625,415 records; the Kaggle file has 625,783.
 

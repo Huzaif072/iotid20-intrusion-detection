@@ -36,18 +36,21 @@ from train_model import clean  # noqa: E402  single source of truth for cleaning
 DEFAULT_RAW = ROOT / "data" / "raw" / "IoT Network Intrusion Dataset.csv"
 DEFAULT_SAMPLE = ROOT / "dataset" / "iotid20_sample.csv"
 NORMAL = "Normal"
+TARGET_COLUMNS = ("Label", "Cat", "Sub_Cat")
 
 
 def make_sample(raw: pd.DataFrame, n: int, seed: int) -> pd.DataFrame:
     """Balanced two-class sample: n/2 Normal rows and n/2 Anomaly rows.
 
-    - Exact duplicate rows are removed first, so the sample contains no duplicates.
+    - Rows that duplicate another row in the 83 input features are removed first (the definition
+      the leakage audit uses), so no two sample rows have identical predictors.
     - Anomaly rows are spread evenly over the attack sub-categories (all of them appear).
     - Deterministic for a given seed.
     """
     if n < 20 or n % 2:
         raise ValueError("n must be an even number >= 20")
-    df = raw.drop_duplicates().reset_index(drop=True)
+    features = [c for c in raw.columns if c not in TARGET_COLUMNS]
+    df = raw.drop_duplicates(subset=features).reset_index(drop=True)
     normal = df[df["Label"] == NORMAL]
     attacks = df[df["Label"] != NORMAL]
     half = n // 2

@@ -41,6 +41,8 @@ def test_sample_columns_are_the_original_86_and_cover_the_model_features(sample)
 
 def test_sample_has_no_duplicate_rows_and_no_missing_labels(sample):
     assert not sample.duplicated().any()
+    features = [c for c in sample.columns if c not in ("Label", "Cat", "Sub_Cat")]
+    assert not sample.duplicated(subset=features).any()  # no repeated predictors either
     assert sample["Label"].notna().all()
 
 
