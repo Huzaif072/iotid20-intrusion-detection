@@ -1,12 +1,4 @@
-<main class="shell">
-  <header>
-    <p class="eyebrow">DEVOPS LAB · RESEARCH PROTOTYPE</p>
-    <h1>IoTID20 Intrusion Detection</h1>
-    <p>Binary network flow classification · 83 original features · Flask inference</p>
-  </header>
-
-  <div class="notice" *ngIf="deployedStatic">Static GitHub Pages demonstration. Real predictions require Flask running locally.</div>
-  <div class="notice" *ngIf="!deployedStatic && !fetched() && !error()">Loading model schema from the local Flask server…</div>
+<div class="notice" *ngIf="!fetched() && !error()">Loading model schema…</div>
 
   <section *ngIf="fetched()">
     <h2>Choose an input method <span class="counter">{{ fields().length }} features</span></h2>
@@ -19,7 +11,7 @@
 
     <div class="input-panel" *ngIf="mode() === 'sample'">
       <h3>Saved sample record</h3>
-      <p>Fetch the exact training-time example from <code>backend/test_payload.json</code> and automatically populate every input field.</p>
+      <p>Fetch the exact training-time example from <code>ml-service/test_payload.json</code> and automatically populate every input field.</p>
       <button type="button" (click)="loadSample()" [disabled]="busySample()">{{ busySample() ? 'Loading…' : 'Reload sample record' }}</button>
     </div>
 
@@ -54,7 +46,7 @@
     <p *ngIf="info()" class="info">{{ info() }}</p>
     <p *ngIf="error()" class="error" role="alert">{{ error() }}</p>
 
-    <button type="button" class="predict-btn" (click)="submit()" [disabled]="loading() || busySample() || deployedStatic || (mode() === 'csv' && !csvRows().length)">
+    <button type="button" class="predict-btn" (click)="submit()" [disabled]="loading() || busySample() || (mode() === 'csv' && !csvRows().length)">
       {{ loading() ? 'Predicting…' : 'Predict network flow' }}
     </button>
   </section>
@@ -62,8 +54,7 @@
   <p *ngIf="!fetched() && error()" class="error" role="alert">{{ error() }}</p>
   <section *ngIf="result() as prediction" class="result" aria-live="polite">
     <h2>Prediction: {{ prediction.prediction }}</h2>
-    <p *ngFor="let item of prediction.probabilities | keyvalue">{{ item.key }}: {{ item.value | percent:'1.1-2' }}</p>
+    <p *ngFor="let item of prediction.probabilities ?? {} | keyvalue">{{ item.key }}: {{ item.value | percent:'1.1-2' }}</p>
+    <p>Saved as <a [routerLink]="['/history', prediction.id]">prediction #{{ prediction.id }}</a>.</p>
     <small>{{ prediction.disclaimer }}</small>
   </section>
-  <footer>Research/teaching prototype — not a production intrusion-prevention system.</footer>
-</main>
