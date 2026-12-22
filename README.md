@@ -228,11 +228,11 @@ Branching: `main`, `develop` and `feature/*`. Work happens on feature branches a
 ### Evidence
 Green runs of the pull request that introduced the pipelines (PR #2): [Backend CI](https://github.com/Huzaif072/iotid20-intrusion-detection/actions/runs/51168452746), [Frontend CI](https://github.com/Huzaif072/iotid20-intrusion-detection/actions/runs/51168452495), [Integration E2E](https://github.com/Huzaif072/iotid20-intrusion-detection/actions/runs/51168452725), [ML Service and Dataset CI](https://github.com/Huzaif072/iotid20-intrusion-detection/actions/runs/51168452557). Live list: [Actions](https://github.com/Huzaif072/iotid20-intrusion-detection/actions).
 
-| Workflow | Screenshot |
+| Workflow | Screenshot (green run on the merge commit `06f566b`, branch `develop`) |
 |---|---|
-| `backend-ci.yml` | **TODO (author):** `docs/screenshots/backend-ci.png` |
-| `frontend-ci.yml` | **TODO (author):** `docs/screenshots/frontend-ci.png` |
-| `integration-e2e.yml` | **TODO (author):** `docs/screenshots/integration-e2e.png` |
+| `backend-ci.yml` | ![Backend CI](docs/screenshots/backend-ci.png) |
+| `frontend-ci.yml` | ![Frontend CI](docs/screenshots/frontend-ci.png) |
+| `integration-e2e.yml` | ![Integration E2E](docs/screenshots/integration-e2e.png) |
 
 See [`docs/screenshots/README.md`](docs/screenshots/README.md) for what each screenshot must show.
 
@@ -304,14 +304,15 @@ The playbook changes the running containers, not the images; recreate a containe
 | Target journal | *IET Networks* (Wiley) |
 | Compiled PDF | [`paper/Journal_Manuscript.pdf`](paper/Journal_Manuscript.pdf) (draft v1, 11 pages) |
 | LaTeX source | [`paper/`](paper/): `main.tex`, `refs.bib` (30 references), generated tables and figures, build instructions in [`paper/README.md`](paper/README.md) |
-| Status | **Draft v1, not final.** It includes the required "System Architecture, DevOps Pipeline, and Reproducibility" part and passes the script checks in `paper/check_guide.py`. The EC2 deployment is recorded in it. Still pending: second-model review, the author's rewrite in their own words, verification of every reference against its source ([`paper/VERIFICATION.md`](paper/VERIFICATION.md)), and the evidence marked `TODO` (the paper still has three `TODO` markers: author email, release DOI and the AI-use disclosure). |
+| Release | `v1.0.0` of this repository (no DOI; see `paper/README.md`) |
+| Status | **Draft v1, not final.** It includes the required "System Architecture, DevOps Pipeline, and Reproducibility" part and passes the script checks in `paper/check_guide.py`. The EC2 deployment is recorded in it. Still pending: second-model review, the author's rewrite in their own words, verification of every reference against its source ([`paper/VERIFICATION.md`](paper/VERIFICATION.md)), and the evidence marked `TODO` (the paper still has one `TODO` marker: the AI-use disclosure). |
 
 **Baseline paper to cite:**
 > U. A. Zaki, M. U. Yaseen, M. Imran, and M. Kazim, "Attention-enhanced hybrid deep learning for intrusion detection in IoT networks," *IET Networks*, vol. 15, no. 1, p. e70037, 2026, doi: 10.1049/ntw2.70037.
 
 **Dataset to cite:** I. Ullah and Q. H. Mahmoud, "A scheme for generating a dataset for anomalous activity detection in IoT networks," in *Advances in Artificial Intelligence, Canadian Conference on AI*, 2020, pp. 508 to 520. (Copied from the manuscript's bibliography. **TODO:** verify against the publisher.)
 
-> **TODO (author):** supply the corresponding-author email (a placeholder remains in the draft) and finalise the AI-use disclosure the journal requires. Parts of this repository and the draft were produced with the help of an AI coding assistant (Claude Code), so the disclosure must be accurate.
+> **TODO (author):** finalise the AI-use disclosure the journal requires (the corresponding-author email is now filled in). Parts of this repository and the draft were produced with the help of an AI coding assistant (Claude Code), so the disclosure must be accurate.
 
 ---
 

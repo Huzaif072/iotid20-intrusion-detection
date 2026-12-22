@@ -1,6 +1,6 @@
 # Screenshots
 
-The README links to these files. They are **real screenshots taken by the author**. Status on 23 December 2026: `ec2-instance`, `security-group`, `live-app`, `ec2-compose-ps`, `ansible-run1` and `ansible-run2` are present (account name and ID, browser tabs, profile email and the SSH source address were blacked out before publishing). **Still missing:** `backend-ci`, `frontend-ci`, `integration-e2e` (GitHub Actions pages).
+The README links to these files. They are **real screenshots taken by the author**. Status on 23 December 2026: `ec2-instance`, `security-group`, `live-app`, `ec2-compose-ps`, `ansible-run1` and `ansible-run2` are present (account name and ID, browser tabs, profile email and the SSH source address were blacked out before publishing). `backend-ci`, `frontend-ci` and `integration-e2e` are present too (profile email and tab titles blacked out). Nothing is missing.
 Save each one here with the exact name, then replace the matching `**TODO**` cell in the root `README.md`
 with `![description](docs/screenshots/<name>.png)`.
 

@@ -71,7 +71,7 @@ The generated tables replaced hand-typed numbers in the earlier draft, which had
 - The numbers "about 98%" in the Introduction: a 1/3 false-alarm rate on a 6.4% Normal class gives 1 - 0.064/3 = 97.9%.
 
 ## Evidence still missing (the paper is honest about each one)
-Three `\todo` markers remain in `main.tex`: author email, release tag/DOI, and the AI-use disclosure. The EC2 deployment has been done and is recorded with measured values; those numbers come from one instance and 20 sequential requests.
+One `\todo` marker remains in `main.tex`: the AI-use disclosure. The author email and release tag (v1.0.0, no DOI) are filled in. The EC2 deployment has been done and is recorded with measured values; those numbers come from one instance and 20 sequential requests.
 
 ## Rules from the guide that need a human
 Authentic and relevant references (checked above, to be confirmed), text in the author's own words, past/present/future tense and consistent voice (checked only for "we" and "Section"), grammar, and the AI-use disclosure.
