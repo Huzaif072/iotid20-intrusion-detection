@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- End-to-end suite: talks over HTTP to a running Docker Compose stack. Not part of backend-ci. -->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php" colors="true" failOnWarning="true" failOnRisky="true">
+  <testsuites>
+    <testsuite name="e2e"><directory>tests/E2E</directory></testsuite>
+  </testsuites>
+  <php>
+    <env name="E2E_UI_URL" value="http://localhost:4200"/>
+    <env name="E2E_API_URL" value="http://localhost:8080"/>
+  </php>
+</phpunit>

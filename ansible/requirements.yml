@@ -1,0 +1,5 @@
+---
+# Needed only if you installed ansible-core. The full "ansible" package already includes both.
+collections:
+  - name: community.docker
+  - name: community.general

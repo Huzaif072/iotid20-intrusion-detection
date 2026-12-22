@@ -1,0 +1,15 @@
+vendor/
+tests/
+var/
+docker/*.md
+.git
+.gitignore
+.env
+.env.*
+.phpunit.cache/
+.phpunit.result.cache
+*.sqlite
+phpunit.xml
+phpstan.neon
+*.pem
+*.key

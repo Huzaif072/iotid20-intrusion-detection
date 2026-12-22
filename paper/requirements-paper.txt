@@ -1,0 +1,3 @@
+# Only needed to regenerate paper/generated/*.tex and the results figure
+pandas>=2.0
+matplotlib>=3.8
