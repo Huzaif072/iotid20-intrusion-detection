@@ -1,0 +1,11 @@
+# LaTeX build products (the committed PDF is Journal_Manuscript.pdf)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.pag
+build.log
+main.pdf

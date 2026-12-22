@@ -45,13 +45,13 @@ data/raw/
 data/sample_inputs.csv
 
 # Trained machine learning artifacts
-backend/models/*.joblib
-backend/models/*.pkl
-backend/models/*.h5
-backend/models/*.keras
+ml-service/models/*.joblib
+ml-service/models/*.pkl
+ml-service/models/*.h5
+ml-service/models/*.keras
 
 # Generated sample payload
-backend/test_payload.json
+ml-service/test_payload.json
 
 # Generated evaluation results
 docs/actual_metrics.json
