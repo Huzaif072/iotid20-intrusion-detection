@@ -253,15 +253,27 @@ The step-by-step guide, written to keep the exercise inside AWS credits, is [`do
 | Security group | inbound **22/tcp from the author's IP only**, **80/tcp from anywhere**; nothing else (the PHP API listens on `127.0.0.1`, the ML service only on the Docker network) |
 | Access | key pair, IMDSv2 required, no IAM role on the instance |
 
-**Actual deployment: TODO (author)**
+**Actual deployment (23 December 2026, local time; metrics taken 22 December 22:50 UTC).** One instance, `us-east-1a`, deployed from commit `bbef06e` with `deploy/deploy.sh`. The instance is temporary and is stopped or terminated after the evaluation, so the address below will not stay reachable.
 
-| Evidence | Status |
+| Item | Measured |
 |---|---|
-| Instance specifications (type, AMI, region, public IP) | **TODO** screenshot: `docs/screenshots/ec2-instance.png` |
-| Security group inbound rules | **TODO** screenshot: `docs/screenshots/security-group.png` |
-| Live public URL | **TODO** `http://<EC2_PUBLIC_IP>` and screenshot: `docs/screenshots/live-app.png` |
-| `docker compose ps` on the instance | **TODO** screenshot: `docs/screenshots/ec2-compose-ps.png` |
-| Measured deployment metrics (`deploy/collect_metrics.sh`) | **TODO** paste output |
+| Instance / OS | `t3.small`, Ubuntu 24.04.5 LTS, 2 vCPU, 1,905 MiB RAM + 2 GB swap, 20 GiB disk (19 GB root, 8.0 GB used) |
+| Public address during the test | `http://3.218.142.30` (plain HTTP, no domain) |
+| Deploy time | 1 min 45 s from `deploy.sh` start to three healthy containers (images built in 81 s) |
+| Memory after deployment | instance 695 MiB used, 5 MiB swap; containers: frontend 34 MiB, PHP 60 MiB, ML service 156 MiB |
+| Images | frontend 74.1 MB, ML service 685 MB, PHP 714 MB |
+| `GET /api/health` latency | mean 6.2 ms, max 16.0 ms (20 requests) |
+| `POST /api/predictions` latency (nginx, PHP, ML service, SQLite) | mean 461.1 ms, max 572.7 ms (20 requests) |
+| Reachability from the internet | UI 200; unauthenticated API call 401; ports 8080 and 5000 do not answer |
+
+Source of the measurements: the output of `deploy/collect_metrics.sh`, plus `curl` checks from outside the instance. One instance and 20 sequential requests only; this is not a load test.
+
+| Evidence | Screenshot |
+|---|---|
+| Instance specifications | ![EC2 instance](docs/screenshots/ec2-instance.png) |
+| Security group inbound rules (SSH source address hidden) | ![Security group](docs/screenshots/security-group.png) |
+| Live application over the public address (account details hidden) | ![Live application](docs/screenshots/live-app.png) |
+| `docker compose ps` on the instance | ![docker compose ps](docs/screenshots/ec2-compose-ps.png) |
 
 ### Ansible
 [`ansible/inventory.ini`](ansible/inventory.ini) lists the three running containers and connects with `community.docker.docker`. [`ansible/install_monitoring.yml`](ansible/install_monitoring.yml) is idempotent and, in one run:
@@ -279,8 +291,8 @@ The playbook changes the running containers, not the images; recreate a containe
 
 | Evidence | Status |
 |---|---|
-| Playbook output, first run | **TODO (author)** `docs/screenshots/ansible-run1.png` |
-| Playbook output, second run (`changed=0`) | **TODO (author)** `docs/screenshots/ansible-run2.png` |
+| Playbook output on the EC2 instance, first run (`changed=2`, `2`, `1`) | ![Ansible run 1](docs/screenshots/ansible-run1.png) |
+| Playbook output on the EC2 instance, second run (`changed=0` everywhere) | ![Ansible run 2](docs/screenshots/ansible-run2.png) |
 
 ---
 
@@ -292,7 +304,7 @@ The playbook changes the running containers, not the images; recreate a containe
 | Target journal | *IET Networks* (Wiley) |
 | Compiled PDF | [`paper/Journal_Manuscript.pdf`](paper/Journal_Manuscript.pdf) (draft v1, 11 pages) |
 | LaTeX source | [`paper/`](paper/): `main.tex`, `refs.bib` (30 references), generated tables and figures, build instructions in [`paper/README.md`](paper/README.md) |
-| Status | **Draft v1, not final.** It includes the required "System Architecture, DevOps Pipeline, and Reproducibility" part and passes the script checks in `paper/check_guide.py`. Still pending: second-model review, the author's rewrite in their own words, verification of every reference against its source ([`paper/VERIFICATION.md`](paper/VERIFICATION.md)), and the evidence marked `TODO` (the AWS deployment has not been done, so the paper describes the procedure only). |
+| Status | **Draft v1, not final.** It includes the required "System Architecture, DevOps Pipeline, and Reproducibility" part and passes the script checks in `paper/check_guide.py`. The EC2 deployment is recorded in it. Still pending: second-model review, the author's rewrite in their own words, verification of every reference against its source ([`paper/VERIFICATION.md`](paper/VERIFICATION.md)), and the evidence marked `TODO` (the paper still has three `TODO` markers: author email, release DOI and the AI-use disclosure). |
 
 **Baseline paper to cite:**
 > U. A. Zaki, M. U. Yaseen, M. Imran, and M. Kazim, "Attention-enhanced hybrid deep learning for intrusion detection in IoT networks," *IET Networks*, vol. 15, no. 1, p. e70037, 2026, doi: 10.1049/ntw2.70037.

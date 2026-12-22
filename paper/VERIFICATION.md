@@ -60,6 +60,7 @@ The six rows for other studies are copied from Table 18 of the base paper (read 
 | Normal and Anomaly time spans, chronological cut | `results/leakage/time_diagnostic.txt` |
 | Chronological split on deduplicated data (27,530 Normal, 181,608 and 52,285 Anomaly) | recomputed from the raw file on 2026-12-23; not stored in `results/` |
 | Image sizes, memory use, latency, test counts, CI timings | measured on the development machine and the GitHub runners of pull request #2 |
+| EC2 deployment (instance, deploy time, memory, latency, Ansible runs, reachability) | output of `deploy/collect_metrics.sh` and the terminal runs on the instance, 22 December 2026 UTC; screenshots in `docs/screenshots/` |
 | Base-paper facts | read from the PDF in `notes/` |
 
 The generated tables replaced hand-typed numbers in the earlier draft, which had four small errors in standard deviations (for example 0.0004 where the data say 0.0005).
@@ -70,7 +71,7 @@ The generated tables replaced hand-typed numbers in the earlier draft, which had
 - The numbers "about 98%" in the Introduction: a 1/3 false-alarm rate on a 6.4% Normal class gives 1 - 0.064/3 = 97.9%.
 
 ## Evidence still missing (the paper is honest about each one)
-Seven `\todo` markers in `main.tex`: author email, EC2 instance details, EC2 metrics, Ansible output on EC2, release tag/DOI, discussion of the EC2 metrics, AI-use disclosure. The AWS deployment has not happened, so the manuscript describes the procedure and makes no claim that it ran.
+Three `\todo` markers remain in `main.tex`: author email, release tag/DOI, and the AI-use disclosure. The EC2 deployment has been done and is recorded with measured values; those numbers come from one instance and 20 sequential requests.
 
 ## Rules from the guide that need a human
 Authentic and relevant references (checked above, to be confirmed), text in the author's own words, past/present/future tense and consistent voice (checked only for "we" and "Section"), grammar, and the AI-use disclosure.
