@@ -1,13 +1,14 @@
-name: ML Service CI (Python)
+name: ML Service and Dataset CI (Python)
 
-# Runs the Flask service tests (mock model) only when ml-service/ changes.
+# Runs the Flask service tests (mock model) and the dataset checks only when ml-service/,
+# dataset/ or the shared training/cleaning script change.
 on:
   push:
     branches: [main, develop, 'feature/**']
-    paths: ['ml-service/**', '.github/workflows/ml-service-ci.yml']
+    paths: ['ml-service/**', 'dataset/**', 'scripts/train_model.py', 'requirements-training.txt', 'frontend/src/app/feature-schema.json', '.github/workflows/ml-service-ci.yml']
   pull_request:
     branches: [main, develop]
-    paths: ['ml-service/**', '.github/workflows/ml-service-ci.yml']
+    paths: ['ml-service/**', 'dataset/**', 'scripts/train_model.py', 'requirements-training.txt', 'frontend/src/app/feature-schema.json', '.github/workflows/ml-service-ci.yml']
   workflow_dispatch:
 
 permissions:
@@ -29,4 +30,4 @@ jobs:
           cache-dependency-path: ml-service/requirements.txt
       - run: python -m pip install -r ml-service/requirements.txt
       # These tests use a mock model: they make NO claim of paper reproduction.
-      - run: python -m pytest -q ml-service/tests
+      - run: python -m pytest -q ml-service/tests dataset
