@@ -1,12 +1,12 @@
 services:
-  backend:
-    build: ./backend
-    container_name: iotid20-backend
+  ml-service:
+    build: ./ml-service
+    container_name: iotid20-ml-service
     ports:
       - "5000:5000"
     volumes:
-      - ./backend/models:/app/models:ro
-      - ./backend/test_payload.json:/app/test_payload.json:ro
+      - ./ml-service/models:/app/models:ro
+      - ./ml-service/test_payload.json:/app/test_payload.json:ro
 
   frontend:
     build: ./frontend
@@ -14,4 +14,4 @@ services:
     ports:
       - "4200:4200"
     depends_on:
-      - backend
+      - ml-service

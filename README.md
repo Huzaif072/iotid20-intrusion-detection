@@ -177,7 +177,7 @@ iotid20_lab/
 |       |-- docker-build.yml
 |       |-- pages.yml
 |
-|-- backend/
+|-- ml-service/
 |   |-- app.py
 |   |-- requirements.txt
 |   |-- Dockerfile
@@ -256,12 +256,12 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
 
 ```powershell
 python -m pip install --upgrade pip
-python -m pip install -r backend\requirements.txt
+python -m pip install -r ml-service\requirements.txt
 python -m pip install -r requirements-training.txt
 python -m pip install kagglehub
 ```
 
-`backend/requirements.txt` pins exact versions (including scikit-learn 1.9.1) so that the local environment, the CI runners, and the Docker image all load the saved model with the same library versions.
+`ml-service/requirements.txt` pins exact versions (including scikit-learn 1.9.1) so that the local environment, the CI runners, and the Docker image all load the saved model with the same library versions.
 
 ### Step 4: Download IoTID20
 
@@ -291,8 +291,8 @@ The reduced run is for development and should not be confused with the full-data
 
 Training generates files including:
 
-- `backend/models/model_bundle.joblib`
-- `backend/test_payload.json`
+- `ml-service/models/model_bundle.joblib`
+- `ml-service/test_payload.json`
 - `data/sample_inputs.csv`
 - `docs/actual_metrics.json`
 
@@ -305,7 +305,7 @@ Model artifacts are generated locally and excluded from Git.
 From the project root, with the virtual environment active:
 
 ```powershell
-python backend\app.py
+python ml-service\app.py
 ```
 
 The Flask development server listens on all interfaces (`0.0.0.0`, port 5000) so that it is reachable from a Docker container. On your own computer, open it at:
@@ -338,7 +338,7 @@ When the trained model is available, the endpoint reports that the model is read
 In a second terminal, with Flask running:
 
 ```powershell
-python backend\test_api.py
+python ml-service\test_api.py
 ```
 
 This script submits a saved input record to the live API.
@@ -389,8 +389,8 @@ As an alternative to starting Flask and Angular manually, both services can be b
 **Prerequisites:**
 
 - Docker Desktop is running (the status shows "Engine running").
-- The trained model files already exist from Step 5: `backend/models/model_bundle.joblib` and `backend/test_payload.json`. Both must exist before starting Compose. If `test_payload.json` is missing, Docker creates an empty folder with that name and the `/sample` endpoint will fail.
-- Local `python backend\app.py` and `npm start` sessions are stopped, so that ports 5000 and 4200 are free.
+- The trained model files already exist from Step 5: `ml-service/models/model_bundle.joblib` and `ml-service/test_payload.json`. Both must exist before starting Compose. If `test_payload.json` is missing, Docker creates an empty folder with that name and the `/sample` endpoint will fail.
+- Local `python ml-service\app.py` and `npm start` sessions are stopped, so that ports 5000 and 4200 are free.
 
 From the project root:
 
@@ -417,8 +417,8 @@ docker compose down        # stop and remove containers and network
 |---|---|
 | Backend image | `python:3.12-slim`, installs pinned `requirements.txt`, copies `app.py` |
 | Frontend image | `node:24-alpine`, installs dependencies with `npm ci`, runs the Angular development server on `0.0.0.0:4200` |
-| Trained model | Not baked into the image. `backend/models` and `backend/test_payload.json` are mounted read-only into the backend container |
-| API routing | The frontend container uses `proxy.conf.docker.json`, which forwards `/api` requests to the Compose service name `backend` on port 5000 |
+| Trained model | Not baked into the image. `ml-service/models` and `ml-service/test_payload.json` are mounted read-only into the backend container |
+| API routing | The frontend container uses `proxy.conf.docker.json`, which forwards `/api` requests to the Compose service name `ml-service` on port 5000 |
 | Ignored build files | `.dockerignore` files keep virtual environments, `node_modules`, caches, and generated model files out of the build contexts |
 
 The trained model is a generated artifact, so keeping it out of the image and out of Git keeps the repository small and the CI build independent of local training. If `/health` returns `untrained`, the model volume was not found; check that the model files exist and rerun `python scripts\train_model.py` if needed.
@@ -432,7 +432,7 @@ The project includes backend tests using Pytest.
 Run:
 
 ```powershell
-python -m pytest -q backend\tests
+python -m pytest -q ml-service\tests
 ```
 
 These tests use a mock classifier to verify API behavior without requiring the full IoTID20 dataset or the trained model.
@@ -452,7 +452,7 @@ Test cases cover:
 For an additional live integration test, run:
 
 ```powershell
-python backend\test_api.py
+python ml-service\test_api.py
 ```
 
 The live integration test requires the trained model and running Flask server.

@@ -81,12 +81,12 @@ def main():
  categories={c:sorted(map(str,X[c].dropna().unique()))[:100] for c in categorical}
  metadata={'pipeline':pipe,'features':list(X.columns),'kinds':kinds,'categories':categories,
            'label_classes':enc.classes_.tolist(),'task':'classification','model_version':'baseline-1.0'}
- (ROOT/'backend'/'models').mkdir(parents=True,exist_ok=True)
- joblib.dump(metadata,ROOT/'backend/models/model_bundle.joblib',compress=3)
+ (ROOT/'ml-service'/'models').mkdir(parents=True,exist_ok=True)
+ joblib.dump(metadata,ROOT/'ml-service/models/model_bundle.joblib',compress=3)
  (ROOT/'docs').mkdir(exist_ok=True)
  (ROOT/'docs'/'actual_metrics.json').write_text(json.dumps(metrics,indent=2))
  payload={c:(float(Xte.iloc[0][c]) if c in numeric and pd.notna(Xte.iloc[0][c]) else str(Xte.iloc[0][c]) if pd.notna(Xte.iloc[0][c]) else None) for c in X}
- (ROOT/'backend'/'test_payload.json').write_text(json.dumps(payload,indent=2))
+ (ROOT/'ml-service'/'test_payload.json').write_text(json.dumps(payload,indent=2))
  pd.DataFrame([payload]).to_csv(ROOT/'data'/'sample_inputs.csv',index=False)
  frontend_schema=[{'name':c,'label':c.replace('_',' '),'kind':kinds[c], 'required':True, **({'options':categories[c]} if c in categorical else {})} for c in X]
  (ROOT/'frontend/src/app/feature-schema.json').write_text(json.dumps(frontend_schema,indent=2))
