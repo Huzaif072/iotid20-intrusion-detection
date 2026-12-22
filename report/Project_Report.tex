@@ -1,0 +1,344 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx,booktabs,tabularx,array,xcolor,float,caption,amsmath,enumitem,fancyhdr}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\graphicspath{{../docs/screenshots/}}
+\input{../paper/generated/tables.tex}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\captionsetup{font=small,labelfont=bf}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small IoTID20 DevOps Capstone: Project Report}
+\fancyhead[R]{\small Muhammad Huzaif Amir (232006)}
+\fancyfoot[C]{\small\thepage}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{2cm}
+{\large Department of Creative Technologies\\BSSE Semester VII (Fall 2026), Software Engineering}\\[1.2cm]
+{\Huge\bfseries End-to-End Multi-Technology DevOps and Reproducible Research Capstone}\\[0.6cm]
+{\Large IoTID20 Intrusion Detection: PHP API, Angular Interface, Flask Model Service, Docker, GitHub Actions, AWS EC2 and Ansible}\\[1.8cm]
+{\large\textbf{Student:} Muhammad Huzaif Amir\\Roll number 232006 \quad Section BSSE-F-23-B}\\[1.2cm]
+\begin{tabular}{rl}
+\textbf{Repository:} & \url{https://github.com/Huzaif072/iotid20-intrusion-detection}\\
+\textbf{Release:} & \code{v1.0.0}\\
+\textbf{Manuscript:} & \code{paper/Journal\_Manuscript.pdf} (draft v1, target journal \textit{IET Networks})\\
+\textbf{Date:} & 23 December 2026
+\end{tabular}
+\vfill
+{\small This report documents what was built and what was measured. Figures and screenshots are taken from the real runs described in the text. Where something was not done or could not be verified, the report says so.}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+%--------------------------------------------------------------------------------
+\section{Summary}
+This project turns a semester research prototype into a containerised, tested and cloud-deployed multi-service system, and documents the research behind it.
+
+\textbf{The system.} A user registers and logs in through an Angular interface, submits the 83 network-flow features of a flow (or loads a saved sample), and receives a classification (\textit{Normal} or \textit{Anomaly}) with class probabilities. A PHP REST API handles accounts, validation and prediction history, and calls a Flask service that serves a scikit-learn Random Forest. All three tiers run as Docker containers on one bridge network and start with one command.
+
+\textbf{The research.} The selected research gap measures how much of a conventionally reported IoTID20 score depends on duplicate records and on identifier fields, by comparing seven controlled experiments over five random seeds.
+
+\textbf{Delivery.} Four GitHub Actions workflows test the tiers independently and together; the system was deployed on an AWS EC2 instance; an idempotent Ansible playbook configures the running containers; and a manuscript draft in the target journal's template is included.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{lYl}\toprule
+\textbf{Module} & \textbf{Delivered} & \textbf{Evidence}\\\midrule
+1. Git, dataset, separate CI & Monorepo with \code{main}/\code{develop}/\code{feature/*}; \code{backend-ci}, \code{frontend-ci}; dataset sample with data dictionary & Section~\ref{sec:m1}\\
+2. Docker and Compose & Three Dockerfiles and ignore files, bridge network, \code{.env}, \code{v1.0.0}/\code{latest} tags, one-command start & Section~\ref{sec:m2}\\
+3. Integration and E2E & CORS, user and research flows, \code{integration-e2e} gate (10 tests) & Section~\ref{sec:m3}\\
+4. AWS EC2 & \code{t3.small} in \code{us-east-1}, least-privilege security group, public deployment & Section~\ref{sec:m4}\\
+5. Ansible and manuscript & Idempotent playbook (run twice on EC2); LaTeX manuscript draft with compiled PDF & Section~\ref{sec:m5}\\\bottomrule
+\end{tabularx}
+\caption{Modules of the brief and where each is documented.}
+\end{table}
+
+%--------------------------------------------------------------------------------
+\section{Research Contribution and Dataset}\label{sec:research}
+\subsection{Problem and base paper}
+Reported accuracies on IoTID20 are very high and are usually measured with a stratified random split of individual flow records. A random split can overstate generalisation when duplicate or related flows land on both sides, or when identifying fields such as addresses and timestamps carry label information. The base paper is Zaki, Yaseen, Imran and Kazim, ``Attention-Enhanced Hybrid Deep Learning for Intrusion Detection in IoT Networks'', \textit{IET Networks} 15(1), e70037, 2026 (DOI 10.1049/ntw2.70037). It proposes a CNN--GRU model with cross-modal attention and reports 1.0000 binary accuracy.
+
+\textbf{Scope note.} The deployed model and every experiment here use a Random Forest baseline. \emph{Nothing in this project reproduces the base paper's model}, and its numbers are not compared like for like.
+
+\subsection{Contribution}
+\textit{Evaluating the Impact of Duplicate Records and Identifier-Based Features on IoTID20 Intrusion Detection Performance.} The contribution is a controlled measurement of the effect of exact duplicates and identifier fields (\code{Flow\_ID}, \code{Src\_IP}, \code{Dst\_IP}, \code{Timestamp}) on a Random Forest, under random, group-aware and chronological splits. Approval of the contribution by the instructor is recorded as a to-do in the repository README.
+
+\subsection{Dataset}
+IoTID20 (Kaggle mirror of Ullah and Mahmoud, 2020): 625,783 flow records, 86 columns (83 input features and the targets \code{Label}, \code{Cat}, \code{Sub\_Cat}); binary target \code{Label} with 585,710 Anomaly (93.6\%) and 40,073 Normal (6.4\%) records. The 308\,MB file is not committed. The repository contains a documented 5,000-row balanced sample (2,500 per class, all eight attack sub-categories), a data dictionary of all 86 columns, and the preprocessing script (\code{dataset/}). The sample is for demonstration and testing; it must not be used to compare accuracy.
+
+\textbf{Audit results.} 214,078 records (34.2\%) repeat the input features of another record, and 364,360 once the four identifier columns are removed. No identical inputs carry conflicting labels. All 40,073 Normal records were captured in one five-minute session (20 May 2019) that precedes every Anomaly record, which makes a chronological split impossible.
+
+\subsection{Experiments and results}
+The Random Forest pipeline (imputation, scaling, one-hot encoding, ANOVA selection of up to 70 features, 50 trees of depth 15) is fitted on the training part only. Every experiment used five seeds (42 to 46). Table~\ref{tab:results} gives the means and standard deviations, generated directly from \code{results/leakage/}.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lrrcccc}\toprule
+\textbf{Exp.} & \textbf{Rows} & \textbf{Feat.} & \textbf{Accuracy} & \textbf{Macro F1} & \textbf{Normal recall} & \textbf{FPR}\\\midrule
+\AllResultRows
+\bottomrule
+\end{tabular}
+\caption{All experiments (mean $\pm$ standard deviation over five seeds). A: conventional random split. A\textsubscript{noid}: identifiers removed. B: duplicates removed before the split. C: both. C2: duplicates removed again after identifier removal. D1, D2: group splits by \code{Flow\_ID} and by \code{Src\_IP}. Experiment D3 (chronological) could not be evaluated.}\label{tab:results}
+\end{table}
+
+\textbf{Reading the results.} The conventional split gave 99.87\% accuracy and 0.9945 macro F1. Removing duplicates left macro F1 unchanged; removing identifiers lowered it slightly; whole-flow and whole-address splits lowered macro F1 to 0.910 and 0.856 and Normal recall to 0.787 and 0.648, while accuracy stayed at 92\% and 99\%. \textbf{Caveat:} the group splits also changed the class composition of the training and test parts, so the drop cannot be attributed to leakage alone. The manuscript (\code{paper/}) develops this analysis.
+
+%--------------------------------------------------------------------------------
+\section{System Architecture}\label{sec:arch}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=7mm and 9mm, every node/.style={font=\small\sffamily, align=center},
+ box/.style={rectangle, rounded corners=3pt, draw=black!60, minimum height=1.1cm, text width=3.2cm, fill=#1}, arr/.style={-{Stealth[length=2.2mm]}, thick, black!70}]
+\node[box=blue!15] (u) {Browser};
+\node[box=green!20, right=of u] (f) {\textbf{frontend}\\nginx + Angular 22};
+\node[box=orange!25, right=of f] (p) {\textbf{backend-php}\\PHP 8.3, Slim 4, Apache};
+\node[box=violet!20, right=of p] (m) {\textbf{ml-service}\\Flask, scikit-learn};
+\node[box=yellow!30, below=of p] (d) {SQLite\\volume \code{php-data}};
+\node[box=gray!20, below=of m] (mf) {model file\\read-only mount};
+\draw[arr] (u) -- node[above]{\scriptsize HTTP :80} (f);
+\draw[arr] (f) -- node[above]{\scriptsize /api proxy} (p);
+\draw[arr] (p) -- node[above]{\scriptsize JSON} (m);
+\draw[arr] (p) -- (d);
+\draw[arr] (m) -- (mf);
+\begin{scope}[on background layer]
+\node[draw=black!40, dashed, rounded corners, inner sep=5mm, fit=(f)(p)(m)(d)(mf), label={[font=\scriptsize\sffamily]above:Docker bridge network \code{iotid20-net}}] {};
+\end{scope}
+\end{tikzpicture}
+\caption{Runtime architecture. Only the web port is published to the internet; the PHP API is bound to the loopback address and the model service is reachable only on the Docker network.}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{lYY}\toprule
+\textbf{Tier} & \textbf{Technology} & \textbf{Responsibility}\\\midrule
+\code{frontend/} & Angular 22, TypeScript, nginx & Login, registration, prediction form (sample, CSV or manual input), history list and detail. nginx serves the build and proxies \code{/api/} to PHP, so the browser sees one origin.\\
+\code{backend-php/} & PHP 8.3, Slim 4, Composer, SQLite (PDO) & Accounts, bearer-token sessions, input validation, orchestration of the model call, per-user history, CORS.\\
+\code{ml-service/} & Python 3.12, Flask, scikit-learn 1.9.1 & Loads the fitted pipeline and returns the class and probabilities.\\\bottomrule
+\end{tabularx}
+\caption{Tiers of the system.}
+\end{table}
+
+\textbf{PHP API.} Public: \code{GET /health}, \code{POST /auth/register}, \code{POST /auth/login}. Authenticated: \code{GET /auth/me}, \code{POST /auth/logout}, \code{GET /schema}, \code{GET /sample}, \code{POST /predictions}, \code{GET /predictions} (paginated, newest first), \code{GET /predictions/\{id\}}.
+
+\textbf{Security measures.} Passwords are stored with bcrypt; login tokens are 64 random hexadecimal characters and only their SHA-256 hash is stored, with an expiry; every query is a prepared statement; one user's records return 404 to another user; CORS allows only configured origins; wrong-password and unknown-email logins return the same response; secrets live in a git-ignored \code{.env}.
+
+%--------------------------------------------------------------------------------
+\section{Module 1: Source Control and Independent CI}\label{sec:m1}
+\textbf{Repository.} One monorepo with path-filtered workflows (the brief allows this). Branches: \code{main} (released), \code{develop} (integration), \code{feature/*} (work). Work reached \code{develop} through pull requests (\#2 and \#3, both checked by CI before merging) and \code{develop} reached \code{main} through pull request \#4. Release \code{v1.0.0} marks the delivered version.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{llY}\toprule
+\textbf{Workflow} & \textbf{Triggers on} & \textbf{Steps}\\\midrule
+\code{backend-ci.yml} & \code{backend-php/**} only & checkout, PHP 8.3, \code{composer install}, \code{php -l}, PHPStan (level 8), PHPUnit (31 tests), archive build and JUnit artifacts\\
+\code{frontend-ci.yml} & \code{frontend/**} only & checkout, Node 24, \code{npm ci}, ESLint, Vitest (5 tests), production build, archive \code{dist}\\
+\code{ml-service-ci.yml} & \code{ml-service/**}, \code{dataset/**} & pytest for the model service (9 tests) and the dataset checks (8 tests)\\
+\code{integration-e2e.yml} & pushes and pull requests to \code{main}, \code{develop} & see Module 3\\\bottomrule
+\end{tabularx}
+\caption{GitHub Actions pipelines. The first two are the pipelines required by the brief; the third keeps the model-service tests running after the old combined workflow was removed.}
+\end{table}
+
+\textbf{Failure isolation.} Each component pipeline has its own path filter, so a PHP failure neither starts nor marks the frontend pipeline. In the pull-request runs the component pipelines took between 19 and 32 seconds.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{backend-ci.png}
+\caption{Backend CI: all steps green on the merge commit of pull request \#2 (branch \code{develop}).}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{frontend-ci.png}
+\caption{Frontend CI: lint, unit tests and production build green.}
+\end{figure}
+
+%--------------------------------------------------------------------------------
+\section{Module 2: Containerisation and Compose}\label{sec:m2}
+Each tier has its own Dockerfile and \code{.dockerignore} (excluding \code{vendor/}, \code{node\_modules/}, caches, tests and secrets). The PHP image is a multi-stage build (Composer without development packages, then \code{php:8.3-apache} listening on 8080); the frontend is a production Angular build served by nginx; the model service is \code{python:3.12-slim}. The trained model is not baked into an image; it is mounted read-only.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lrl}\toprule
+\textbf{Image} & \textbf{Size} & \textbf{Tags}\\\midrule
+\code{iotid20/frontend} & 74.1\,MB & \code{v1.0.0}, \code{latest}\\
+\code{iotid20/ml-service} & 685\,MB & \code{v1.0.0}, \code{latest}\\
+\code{iotid20/backend-php} & 714\,MB & \code{v1.0.0}, \code{latest}\\\bottomrule
+\end{tabular}
+\caption{Built images (\code{scripts/build\_images.sh} builds the versioned tag and adds \code{latest}).}
+\end{table}
+
+\textbf{Configuration.} \code{compose.yaml} defines the three services on the custom bridge network \code{iotid20-net} with a named volume for the SQLite database, health checks, and restart policies. All runtime settings (ports, allowed origins, token lifetime, model location) come from environment variables, documented in \code{.env.example}; the real \code{.env} is git-ignored. The whole platform starts with \code{docker compose up -d --build}.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{ec2-compose-ps.png}
+\caption{\code{docker compose ps} on the EC2 instance: three services, all healthy; only port 80 is published to all interfaces and the API is on 127.0.0.1.}
+\end{figure}
+
+%--------------------------------------------------------------------------------
+\section{Module 3: Integration and the Combined E2E Gate}\label{sec:m3}
+\textbf{API and CORS.} The browser talks only to the nginx container, which proxies \code{/api} to PHP, so the interface and the API share one origin. The PHP API also answers CORS preflights and adds \code{Access-Control-Allow-Origin} only for the origins in \code{CORS\_ALLOWED\_ORIGINS}. PHP calls the model service over the Docker network; an input rejected by the model becomes an HTTP 422, an unavailable model 503.
+
+\textbf{End-to-end flows.} Ten PHPUnit tests (159 assertions) drive the running Compose stack with curl: the interface and its deep links; the API directly and through the proxy; protected endpoints returning 401 without a token; registration, duplicate and bad-password handling; schema and sample from the model service; a prediction followed by listing and retrieving it; rejected invalid input that is not stored; isolation between two users; CORS preflight for an allowed and a disallowed origin; and token revocation on logout.
+
+\textbf{The gate.} \code{integration-e2e.yml} builds the stack with Docker Compose and runs those tests. The GitHub Pages deployment job \emph{needs} this job, so any failing assertion blocks it. For EC2, \code{deploy/deploy.sh} refuses to deploy a commit that has no successful \code{integration-e2e} run. I verified the gate by stopping the model service and re-running the suite: 4 of 10 tests failed.
+
+\textbf{Limit of the gate.} The trained model is not in Git, so the pipeline uses a small synthetic model with the same bundle structure. It verifies the wiring between tiers, not detection quality.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{integration-e2e.png}
+\caption{Integration E2E: stack started with Docker Compose, end-to-end tests passed (the Pages job was skipped because this run was not on \code{main}).}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{live-app.png}
+\caption{The deployed interface after login: the prediction history shows a stored result (Normal, 95.1\%) produced by the PHP API and the model service. The user's email and unrelated browser tabs were blacked out.}
+\end{figure}
+
+%--------------------------------------------------------------------------------
+\section{Module 4: AWS EC2 Deployment}\label{sec:m4}
+The deployment follows \code{docs/AWS\_EC2\_DEPLOYMENT.md}. The steps were: create a key pair and a security group, launch the instance, install Docker with \code{deploy/ec2-bootstrap.sh}, copy the model with \code{deploy/push\_model.sh} (checksums compared), and start the stack with \code{deploy/deploy.sh}.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{lY}\toprule
+\textbf{Item} & \textbf{Value}\\\midrule
+Instance & \code{t3.small}, 2 vCPU, 1,905\,MiB RAM plus 2\,GB swap, 20\,GiB disk\\
+Region and zone & \code{us-east-1}, \code{us-east-1a}\\
+Operating system & Ubuntu 24.04.5 LTS\\
+Public address & auto-assigned IPv4 (no Elastic IP); the test address was \code{3.218.142.30}, temporary\\
+Security group & inbound: SSH (22) from the administrator's address only; HTTP (80) from anywhere; nothing else\\
+Hardening & metadata service v2 only, no IAM role on the instance, key-only SSH\\
+Deployment time & 1 min 45 s from script start to three healthy containers (images built in 81 s)\\
+Memory after deployment & instance 695\,MiB used; containers 34 (interface), 60 (API) and 156\,MiB (model service)\\
+Disk & 8.0 of 19\,GB used\\
+\code{GET /api/health} latency & mean 6.2\,ms, maximum 16.0\,ms (20 requests)\\
+\code{POST /api/predictions} latency & mean 461.1\,ms, maximum 572.7\,ms (20 requests; interface, PHP, model service, database)\\\bottomrule
+\end{tabularx}
+\caption{Deployment and measured values (output of \code{deploy/collect\_metrics.sh} on 22 December 2026, UTC). One instance and 20 sequential requests: this is not a load test.}
+\end{table}
+
+\textbf{Checks from the internet.} The web interface answered, an unauthenticated API request returned 401, and ports 8080 (PHP) and 5000 (model service) did not answer. Nearly all of the prediction time is model inference (about 0.46\,s inside the model service), not the web stack.
+
+\textbf{Security note.} The demonstration site uses plain HTTP and open registration, so passwords and tokens are not encrypted in transit. Throwaway passwords were used and the instance is stopped when not demonstrated. A real deployment needs a domain and TLS.
+
+\textbf{Cost control.} The exercise used a single small instance and was kept short; the instance was stopped after the evidence was collected. The AWS credit balance at the start was \$99.97. The actual amount consumed is not recorded in this report.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{ec2-instance.png}
+\caption{EC2 console: the running \code{t3.small} instance in \code{us-east-1a} with its public address (account name and ID blacked out).}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{security-group.png}
+\caption{Security group inbound rules: HTTP from anywhere and SSH from a single address (the address was replaced by \code{x.x.x.x/32}).}
+\end{figure}
+
+%--------------------------------------------------------------------------------
+\section{Module 5: Ansible and the Manuscript}\label{sec:m5}
+\subsection{Ansible}
+\code{ansible/inventory.ini} lists the three running containers and connects with the \code{community.docker.docker} plugin. \code{ansible/install\_monitoring.yml} does the following in one execution: (1) a pre-flight check that every container is running; (2) installs Python inside a container only when it is missing (the PHP and nginx images have none, and Ansible modules need it); (3) installs \code{htop} and \code{curl} with \code{apt} on Debian images and \code{apk} on Alpine; (4) runs \code{htop --version} and \code{curl --version} in each container and fails if either breaks. The playbook passes \code{ansible-lint} at the production profile.
+
+The playbook changes the \emph{running} containers, not the images, so it must be run again after a container is recreated. On the EC2 instance the first run reported \code{changed=2}, \code{2} and \code{1} for the PHP, interface and model-service containers, and the second run \code{changed=0} everywhere, which shows idempotency.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{ansible-run1.png}
+\caption{Ansible on the EC2 instance, first run: tasks changed.}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{ansible-run2.png}
+\caption{Second run: \code{changed=0} on every container.}
+\end{figure}
+
+\subsection{Manuscript}
+The manuscript (\code{paper/}, compiled to \code{Journal\_Manuscript.pdf}) uses the Wiley template for \textit{IET Networks}. It is \textbf{draft v1}: 11 pages with 30 references, two colour method diagrams, formulas, pseudocode, a glossary, the required ``System Architecture, DevOps Pipeline, and Reproducibility'' part, and an appendix with all results. Mechanical rules of the instructor's writing guide are checked by \code{paper/check\_guide.py}. Still open: the second-model review, verification of every reference against its source, rewriting in the author's own words, and the AI-use disclosure (one marked placeholder).
+
+%--------------------------------------------------------------------------------
+\section{Testing Summary}
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lrl}\toprule
+\textbf{Suite} & \textbf{Tests} & \textbf{Where it runs}\\\midrule
+PHPUnit unit and feature tests (115 assertions) & 31 & \code{backend-ci}\\
+PHPStan static analysis & level 8, 0 errors & \code{backend-ci}\\
+ESLint (Angular and TypeScript) & 0 errors & \code{frontend-ci}\\
+Vitest unit tests & 5 & \code{frontend-ci}\\
+Model-service tests (pytest, mock model) & 9 & \code{ml-service-ci}\\
+Dataset checks (pytest) & 8 & \code{ml-service-ci}\\
+End-to-end tests (PHPUnit and curl, 159 assertions) & 10 & \code{integration-e2e}\\\bottomrule
+\end{tabular}
+\caption{Automated tests.}
+\end{table}
+
+%--------------------------------------------------------------------------------
+\section{Design Decisions and Problems Met}
+\begin{itemize}
+\item \textbf{No SSH deployment from GitHub Actions.} GitHub runners use very large address ranges, so SSH would have to be open to the internet, which contradicts least privilege. The server's deploy script checks the commit against the GitHub API instead.
+\item \textbf{Synthetic model in CI.} The real model comes from a 308\,MB file kept out of Git; CI uses a synthetic stand-in and states that it proves wiring only.
+\item \textbf{A defect found after deleting a workflow.} Removing \code{ci.yml} broke a test that listed it as a required file; the model-service pipeline would have failed on its first run. It was caught by re-running the tests and fixed.
+\item \textbf{Template bibliography style.} The journal template sorts references alphabetically; the writing guide needs order of first citation, so a numeric style file replaced the template's under the same name.
+\item \textbf{Lint migration.} ESLint's control-flow rule required migrating an Angular template to the new \code{@if}/\code{@for} syntax; the build and tests passed afterwards.
+\item \textbf{Transient network failure.} One \code{npm ci} inside a Docker build failed once and passed on retry; retries were added to the Dockerfile.
+\item \textbf{Duplicate counting.} The dataset README first used a different duplicate definition from the audit (86 columns against the 83 input features); the sample was regenerated to follow the audit's definition.
+\end{itemize}
+
+%--------------------------------------------------------------------------------
+\section{Limitations and Future Work}
+\begin{itemize}
+\item The model is a Random Forest baseline, not the base paper's architecture.
+\item The group-split results change class composition, so they do not isolate leakage.
+\item The chronological evaluation was impossible because all Normal records come from one early session.
+\item CI cannot test detection quality. The EC2 site is plain HTTP; a real deployment needs TLS and controlled registration.
+\item The deployment measurements are from one instance and 20 requests.
+\item Future work: test the deep model of the base paper under the same splits, build group splits that preserve class composition, add near-duplicate detection, and add encrypted transport.
+\end{itemize}
+
+%--------------------------------------------------------------------------------
+\appendix
+\section{How to Run the Project}
+\subsection*{Locally with Docker Compose}
+\begin{enumerate}
+\item Start Docker Desktop and wait until it reports \emph{running}.
+\item In the repository folder: \code{cp .env.example .env} (first time only), then \code{docker compose up -d}. Use \code{--build} the first time or after code changes.
+\item \code{docker compose ps}: the three services should be \emph{healthy} after about 20 seconds.
+\item Open \url{http://localhost:4200}, register, load the sample, predict, and open the history.
+\item Stop with \code{docker compose down} (add \code{-v} to delete the database).
+\end{enumerate}
+The model files (\code{ml-service/models/model\_bundle.joblib} and \code{test\_payload.json}) are not in Git. \code{python scripts/train\_model.py} regenerates them from the dataset, or \code{python scripts/make\_ci\_model.py DIR} makes a small synthetic stand-in.
+
+\subsection*{Automated checks}
+\code{vendor/bin/phpunit}, \code{vendor/bin/phpstan analyse} (in \code{backend-php/}); \code{npm run lint \&\& npm test} (in \code{frontend/}); \code{python -m pytest ml-service/tests dataset}; with the stack up, \code{vendor/bin/phpunit -c phpunit.e2e.xml}.
+
+\subsection*{On AWS}
+See \code{docs/AWS\_EC2\_DEPLOYMENT.md}. Restarting a stopped instance gives it a new public address; the containers restart on their own.
+
+\section{Repository Map}
+\begin{tabularx}{\linewidth}{lY}\toprule
+\code{backend-php/} & PHP API, Composer, PHPUnit, PHPStan, Dockerfile\\
+\code{ml-service/} & Flask model service, tests, Dockerfile\\
+\code{frontend/} & Angular interface, ESLint, Vitest, nginx, Dockerfile\\
+\code{dataset/} & sample, data dictionary, preprocessing script, checks\\
+\code{ansible/} & inventory, playbook, configuration\\
+\code{.github/workflows/} & the four pipelines\\
+\code{deploy/} & EC2 bootstrap, model copy, gated deploy, metrics\\
+\code{results/leakage/} & experiment output (read-only)\\
+\code{paper/} & manuscript source, PDF, verification notes\\
+\code{docs/}, \code{report/} & deployment guide, screenshots, this report\\\bottomrule
+\end{tabularx}
+
+\section*{References}
+\begin{enumerate}[label={[\arabic*]}]
+\item U. A. Zaki, M. U. Yaseen, M. Imran and M. Kazim, ``Attention-enhanced hybrid deep learning for intrusion detection in IoT networks,'' \textit{IET Networks}, vol.~15, no.~1, e70037, 2026. doi:10.1049/ntw2.70037.
+\item I. Ullah and Q. H. Mahmoud, ``A scheme for generating a dataset for anomalous activity detection in IoT networks,'' in \textit{Advances in Artificial Intelligence, Canadian AI 2020}, LNCS 12109, Springer, 2020, pp.~508--520. doi:10.1007/978-3-030-47358-7\_52.
+\item L. Breiman, ``Random forests,'' \textit{Machine Learning}, vol.~45, no.~1, pp.~5--32, 2001. doi:10.1023/A:1010933404324.
+\item F. Pedregosa \textit{et al.}, ``Scikit-learn: Machine learning in Python,'' \textit{J. Mach. Learn. Res.}, vol.~12, pp.~2825--2830, 2011.
+\item D. Merkel, ``Docker: Lightweight Linux containers for consistent development and deployment,'' \textit{Linux Journal}, no.~239, 2014.
+\end{enumerate}
+
+\end{document}
