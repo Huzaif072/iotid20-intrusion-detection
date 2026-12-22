@@ -290,16 +290,16 @@ The playbook changes the running containers, not the images; recreate a containe
 |---|---|
 | Working title | *Evaluating the Impact of Duplicate Records and Identifier-Based Features on IoTID20 Intrusion Detection Performance* |
 | Target journal | *IET Networks* (Wiley) |
-| Compiled PDF | **TODO:** `paper/Journal_Manuscript.pdf` (not yet in the repository) |
-| LaTeX source | **TODO:** `paper/` (the Wiley-template draft exists outside the repository and has not been moved or revised) |
-| Status | In preparation. Pending: the required "System Architecture, DevOps Pipeline & Reproducibility" section, references check, and author review. |
+| Compiled PDF | [`paper/Journal_Manuscript.pdf`](paper/Journal_Manuscript.pdf) (draft v1, 11 pages) |
+| LaTeX source | [`paper/`](paper/): `main.tex`, `refs.bib` (30 references), generated tables and figures, build instructions in [`paper/README.md`](paper/README.md) |
+| Status | **Draft v1, not final.** It includes the required "System Architecture, DevOps Pipeline, and Reproducibility" part and passes the script checks in `paper/check_guide.py`. Still pending: second-model review, the author's rewrite in their own words, verification of every reference against its source ([`paper/VERIFICATION.md`](paper/VERIFICATION.md)), and the evidence marked `TODO` (the AWS deployment has not been done, so the paper describes the procedure only). |
 
 **Baseline paper to cite:**
 > U. A. Zaki, M. U. Yaseen, M. Imran, and M. Kazim, "Attention-enhanced hybrid deep learning for intrusion detection in IoT networks," *IET Networks*, vol. 15, no. 1, p. e70037, 2026, doi: 10.1049/ntw2.70037.
 
 **Dataset to cite:** I. Ullah and Q. H. Mahmoud, "A scheme for generating a dataset for anomalous activity detection in IoT networks," in *Advances in Artificial Intelligence, Canadian Conference on AI*, 2020, pp. 508 to 520. (Copied from the manuscript's bibliography. **TODO:** verify against the publisher.)
 
-> **TODO (author):** confirm the author list and corresponding-author email (a placeholder remains in the draft), and finalise the AI-use disclosure the journal requires. Parts of this repository and the draft were produced with the help of an AI coding assistant (Claude Code), so the disclosure must be accurate.
+> **TODO (author):** supply the corresponding-author email (a placeholder remains in the draft) and finalise the AI-use disclosure the journal requires. Parts of this repository and the draft were produced with the help of an AI coding assistant (Claude Code), so the disclosure must be accurate.
 
 ---
 
@@ -315,6 +315,7 @@ deploy/          EC2 bootstrap, model push, gated deploy and metrics scripts
 scripts/         download_dataset.py, train_model.py, leakage_experiments.py, time_diagnostic.py, make_ci_model.py, build_images.sh
 results/leakage/ Outputs of the leakage experiments (do not edit)
 docs/            Deployment guide, research notes, screenshots checklist
+paper/           Manuscript draft (LaTeX, generated tables, compiled PDF, verification notes)
 notebooks/       Exploratory reproduction notebook (paper-inspired, not a faithful reproduction)
 .github/workflows/  backend-ci, frontend-ci, ml-service-ci, integration-e2e
 compose.yaml, .env.example

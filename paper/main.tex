@@ -1,0 +1,490 @@
+\documentclass[ASNA,twocolumn]{USG}
+\usepackage{anyfontsize}
+\usepackage{colortbl}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\graphicspath{{./images/}}
+
+% Visible marker for evidence that only the author can supply. Search for "TODO" before submission.
+\newcommand{\todo}[1]{\textbf{\textcolor{red}{[TODO: #1]}}}
+\input{generated/tables.tex}
+
+\articletype{ORIGINAL ARTICLE}
+\received{00 Month 0000}
+\revised{00 Month 0000}
+\accepted{00 Month 0000}
+\journal{IET Networks}
+\volume{0}
+\copyyear{2026}
+\startpage{1}
+\articledoi{10.0000/0000}
+
+\begin{document}
+
+\title{Evaluating the Impact of Duplicate Records and Identifier-Based Features on IoTID20 Intrusion Detection Performance}
+
+\author[1]{Muhammad Huzaif Amir}
+
+\authormark{AMIR}
+\titlemark{DUPLICATES AND IDENTIFIERS IN IOTID20 INTRUSION DETECTION}
+
+\address[1]{\orgdiv{Software Engineering, }\orgname{Air University, }\orgaddress{\state{Islamabad, }\country{Pakistan}}}
+
+\corres{Muhammad Huzaif Amir (\todo{author email address})}
+
+\keywords{intrusion detection | Internet of Things | IoTID20 | data leakage | duplicate records | evaluation methodology | reproducibility | DevOps}
+
+\abstract[ABSTRACT]{Accuracies reported for the IoTID20 benchmark are very high, but they are usually obtained with a stratified random split of individual flow records. Such a split can overstate generalisation when duplicate or related flows appear in both the training and test sets, or when identifying fields carry label information. This research audits IoTID20 and measures the effect of these factors on a Random Forest baseline through controlled experiments. Of 625,783 records, 214,078 (34.2\%) repeat the input features of another record, and a further 150,282 become identical once four identifier fields are removed. Under the conventional protocol the baseline reached 99.87\% accuracy and 0.9945 macro F1. Removing duplicates before splitting left macro F1 unchanged, removing identifiers lowered it slightly, and deduplicating after identifier removal lowered it to 0.9865. Group-aware splits that keep every flow, or every source address, entirely in training or testing gave macro F1 of 0.910 and 0.856 and Normal-class recall of 0.787 and 0.648, while accuracy stayed at 92\% and 99\%. These splits also changed the class composition of the training and test parts, so the drop cannot be attributed to leakage alone. A chronological split could not be evaluated, because all 40,073 Normal records were captured in one five-minute session that precedes every Anomaly record. The research is accompanied by a containerised implementation (PHP API, Angular interface and Flask model service) with three automated pipelines, Ansible configuration management and a documented cloud deployment procedure, and states what its checks do and do not show.}
+
+\abbr{IDS, intrusion detection system; IoT, Internet of Things; FPR, false-positive rate; RF, Random Forest. A full glossary follows the Conclusion.}
+
+\maketitle
+
+\section{Introduction}\label{sec1}
+The Internet of Things (IoT) connects sensors, cameras and appliances that often lack the resources for strong built-in security, so network-based intrusion detection systems (IDSs) have become a standard defensive layer. Machine-learning and deep-learning detectors are now reported with near-perfect accuracy on public benchmarks. IoTID20 is one such benchmark \cite{Ullah2020}, and a recent hybrid model that combines convolutional layers, gated recurrent units and cross-modal attention reports a binary accuracy of 1.0000 on it \cite{Zaki2026}.
+
+A score of this size invites a question about the evaluation protocol. Intrusion detection differs from the closed-world problems in which machine learning usually succeeds \cite{Sommer2010}, and a review of thirty security papers found recurring pitfalls, such as sampling bias and data snooping, that produce unrealistic performance \cite{Arp2022}. A high score therefore shows that a model fits the benchmark under one protocol. It does not, by itself, show that the model generalises.
+
+Data leakage is a central pitfall. Leakage occurs when information that would not be available at prediction time influences training, and it has been linked to reproducibility failures in at least 294 papers across 17 fields \cite{Kapoor2023}. Network-flow benchmarks offer two plausible routes for it. The first is duplicate or near-duplicate records that fall on both sides of a random split, and the KDD Cup 99 data set was found to contain large numbers of redundant records that bias evaluation \cite{Tavallaee2009}.
+
+The second route is identifying fields, such as addresses and timestamps, that describe where and when a flow was captured and not how it behaves. Flaws in the traffic generation, flow construction and labelling of CICIDS2017 show how capture artefacts can reach the data a detector is trained and judged on \cite{Engelen2021}. Neither route is guaranteed to matter for a given dataset, so each has to be measured.
+
+The consequences are practical. Only 6.4\% of the IoTID20 records are Normal, so a detector that raised a false alarm on a third of normal traffic, while catching almost every attack, would still reach an accuracy of about 98\%. An evaluation that hides such behaviour overstates how useful the detector would be to an operator, who pays for every false alarm in time and attention. Reporting per-class recall and the false-positive rate next to accuracy is therefore part of the evaluation question and not a separate concern.
+
+IoTID20 is distributed as one file of 625,783 flow records with 83 input features and three label columns. Four of the input fields (\texttt{Flow\_ID}, \texttt{Src\_IP}, \texttt{Dst\_IP} and \texttt{Timestamp}) identify a flow or a moment in the capture. The conventional evaluation of this file is a stratified random 80/20 split of individual records. This research measures how much of the score obtained under that protocol depends on duplicate records and identifier fields, using a Random Forest baseline \cite{Breiman2001}. A Random Forest is used because it trains quickly, is repeatable for a fixed seed, and is a common reference model for tabular data.
+
+This research does not claim that earlier IoTID20 studies are wrong, and it does not assume that removing identifiers improves accuracy. The baseline is not the model of the base paper, so none of the results reported here is a reproduction of that paper. Performance may rise, fall or stay similar when a factor is removed, and the experiments are designed to find out which. A drop in accuracy is not a failure, because identifying evaluation inflation is a valid research result.
+
+The approach is to change one factor at a time. The same pipeline and the same hyperparameters are applied to variants of the data that differ only in whether duplicates are removed, whether the identifier fields are used, and how the records are divided into training and test parts. Each experiment is repeated with five random seeds, so that a difference can be compared with the variation between seeds. The class composition of every split is reported, because a split that changes the share of the minority class can change the score for reasons unrelated to leakage.
+
+A score also matters only if it can be checked again. For that reason the experiments are packaged with the application that serves the model, so that the audit, the experiments and the deployed prototype can be rebuilt from one repository. The contributions are as follows.
+\begin{itemize}
+\item An audit of IoTID20 for exact duplicate records, repeated identifiers and the time span of each class.
+\item A controlled comparison of duplicate removal, identifier removal and their combination, using a factorial design so that effects can be attributed to the right factor.
+\item Group-aware and chronological evaluations with explicit overlap checks, and with the reason reported when a split cannot be made.
+\item A reproducible, containerised implementation with decoupled and combined automated pipelines, configuration management and a documented cloud deployment, together with a statement of what its checks do and do not show.
+\end{itemize}
+The paper continues with the Related Work and the Research Questions. The Methodology describes the audit, the pipeline and the leakage-safe evaluation. The part on System Architecture, DevOps Pipeline, and Reproducibility describes the implementation, the Results report the measurements, and the Discussion, Limitations and Conclusion close the paper.
+
+\section{Related Work}\label{sec2}
+\textbf{IoT intrusion detection datasets.} Learning-based detectors depend on labelled traffic, and several public datasets serve that purpose. CIC-IDS2017 provides benign traffic and seven attack families as flow records extracted with more than 80 features \cite{Sharafaldin2018}.
+
+UNSW-NB15 mixes real modern normal activity with synthesised attack behaviour covering nine attack types \cite{Moustafa2015}. TON\_IoT adds telemetry from IoT and industrial IoT services, operating-system logs and network traffic from a medium-scale testbed \cite{Alsaedi2020}.
+
+Bot-IoT combines legitimate and simulated IoT traffic with botnet attacks, including denial of service, scanning, keylogging and data exfiltration \cite{Koroniotis2019}. IoTID20 was generated from an IoT testbed for anomaly and attack detection \cite{Ullah2020}, and its flow records carry three levels of label: binary, attack category and attack sub-category.
+
+The datasets differ in how their traffic was produced. UNSW-NB15 and Bot-IoT, for example, combine legitimate or real traffic with synthesised or simulated attacks \cite{Moustafa2015,Koroniotis2019}. Labels can then follow the generator's own schedule of attacks, so labelling and capture artefacts become a first-order concern: each class may come from a different session, with different devices and different times.
+
+As distributed on Kaggle, the IoTID20 file records flow-level features for normal traffic and for four attack categories (denial of service, Mirai botnet activity, man-in-the-middle ARP spoofing and scanning), divided into nine sub-categories. Its Normal and attack records come from separate captures, a property that the audit in this research measures.
+
+A taxonomy of network threats found that current datasets lack realistic threats and contain many deprecated ones, which limits the detection accuracy that machine-learning IDSs can reach \cite{Hindy2020}. A survey of deep-learning detectors described 35 datasets and compared seven model families on two recent ones \cite{Ferrag2020}.
+
+\textbf{Learning-based detection for IoT networks.} Kitsune detects attacks online with an ensemble of autoencoders and needs no labelled training traffic \cite{Mirsky2018}. N-BaIoT extracts behaviour snapshots from IoT devices and flags anomalous traffic with deep autoencoders, using devices infected in a laboratory with two botnets \cite{Meidan2018}.
+
+Recurrent models have also been designed for IoT anomaly detection, including long short-term memory, bidirectional and gated-recurrent variants, hybrid convolutional-recurrent models and lightweight binary classifiers \cite{Ullah2022}. Such studies illustrate the move from classical classifiers towards architectures that model structure in the traffic.
+
+The base paper of this research follows that direction. It proposes a CNN--GRU architecture with cross-modal attention for hierarchical detection on IoTID20, evaluated at the binary, five-class category and nine-class sub-category levels \cite{Zaki2026}. It applies the oversampling methods ADASYN and ProWRAS only to the training split, after windowing, and fits its scaler on the training data only.
+
+The base paper selects 70 features with an ANOVA-based selector, uses an 80/20 split, and reports binary accuracy of 1.0000, category accuracy of 0.9995 and sub-category accuracy of 0.8228 or 0.8225 depending on the sampler \cite{Zaki2026}. It also reports 0.9788 accuracy on TON\_IoT. A text search of the extracted text of the paper found no description of duplicate-record handling or of the identifier columns, which this research examines.
+
+The model feeds the selected features, arranged as a pseudo-sequence, to a convolutional branch and a recurrent branch and fuses the two with a shared attention scoring function that weights the more discriminative branch for each sample \cite{Zaki2026}. Its evaluation adds McNemar tests between the two samplers, bootstrap confidence intervals, a five-fold cross-validation for the binary task, an ablation study and a comparison with six deep-learning baselines on TON\_IoT.
+
+Those analyses address how stable the reported score is under resampling and which components contribute to it. This research asks a different question: how much of a conventionally measured score depends on which records and fields the split allows to be shared between training and test parts.
+
+The comparison table of the base paper lists other studies that report IoTID20 binary accuracies between 0.9441 and 0.9990, obtained with models such as LSTM, CNN-LSTM, CNN-GRU with SMOTE, a model named MRDT-SAINT and statistical feature selection with classical learners \cite{Zaki2026}. These figures come from different splits, preprocessing and row counts, so they are not like-for-like.
+
+Tree ensembles remain a common baseline for tabular flow data. A Random Forest averages many randomised trees and was found to be more robust to noise than boosting \cite{Breiman2001}. It also handles numeric and categorical inputs once they are encoded. Using it here keeps the cost of the experiments low and lets every difference be traced to the data and the split, since the model is the same in every experiment.
+
+Resource limits also shape this literature. Kitsune was evaluated on a Raspberry Pi and reported detection comparable to offline detectors \cite{Mirsky2018}, and a lightweight binary variant of recurrent detectors was proposed for the same reason \cite{Ullah2022}. A Random Forest is also inexpensive to run on modest hardware, which suits the prototype deployed with this research.
+
+\textbf{Duplicates and flawed benchmarks.} Redundant records were identified as the first deficiency of the KDD Cup 99 data: roughly 78\% of its training records and 75\% of its test records were duplicates, which biases learners toward frequent records and skews evaluation \cite{Tavallaee2009}.
+
+For CIC-IDS2017, problems with traffic generation, flow construction, feature extraction and labelling were traced and more than 20\% of the traces were reconstructed or relabelled \cite{Engelen2021}. A later study documented labelling errors, packet misordering and packet duplication, and measured how correcting them changes detection results \cite{Lanvin2022}.
+
+Duplication is not specific to security. In machine learning for source code, duplicated examples in training and test corpora inflate reported metrics, and the study released tools to detect near-duplicates \cite{Allamanis2019}.
+
+Flows are not independent observations. Repeated connections, scans that open many flows with near-identical features, and flood attacks create clusters of similar records. A random split places members of a cluster on both sides, so the test set partly rehearses the training set. Grouping by flow or by source address is one way to hold out whole clusters, at the price of changing the composition of the parts.
+
+\textbf{Leakage and evaluation protocols.} Leakage has been formalised as the introduction of information about the prediction target that should not legitimately be available, together with methods for detecting and avoiding it \cite{Kaufman2012}. A survey of reviews found leakage affecting at least 294 papers in 17 fields, and proposed model information sheets to prevent it \cite{Kapoor2023}.
+
+In computer security, a review of thirty papers from top conferences found ten recurring pitfalls, among them sampling bias, data snooping and unrealistic evaluation settings, and showed experimentally how they distort results \cite{Arp2022}. An earlier critique argued that finding attacks is fundamentally different from the tasks for which machine learning works well \cite{Sommer2010}.
+
+Evaluation design also matters when records are dependent. Block cross-validation is recommended whenever dependence exists in the data, although blocking can restrict the range of predictor values available for training \cite{Roberts2017}. That caution applies directly to group splits, because holding out whole groups changes what the model sees.
+
+For malware classification, spatial bias from unrepresentative class ratios and temporal bias from incorrect time splits inflated published results, and the authors proposed constraints on how train and test sets are built \cite{Pendlebury2019}. Both biases are relevant to IoTID20, whose classes are highly imbalanced and were captured at different times.
+
+Temporal evaluation asks whether a detector trained on the past works on the future. It is emphasised in malware studies, where later samples differ from earlier ones. For IoTID20 it is constrained by how the file was collected, which the Results examine.
+
+\textbf{Metrics for imbalanced data.} When one class dominates, accuracy hides minority-class errors. Precision-recall analysis was shown to be more informative than ROC analysis for binary classifiers on imbalanced datasets \cite{Saito2015}. For that reason, this research reports macro F1, per-class recall and the false-positive rate next to accuracy, using the implementation of the metrics in scikit-learn \cite{Pedregosa2011}.
+
+Macro F1 gives the minority class the same weight as the majority class, and the false-positive rate expresses the cost an operator would see. Together with per-class recall they make a degradation visible that accuracy alone would hide, which is the situation in this benchmark, where 93.6\% of the records belong to the Anomaly class.
+
+\textbf{Reproducibility and delivery of machine-learning systems.} A survey of 400 papers from two AI conference series found that none documented all the variables needed for reproduction \cite{Gundersen2018}. A reproducibility programme at a major conference combined a code submission policy, a community challenge and a checklist \cite{Pineau2021}.
+
+Machine-learning systems also accumulate hidden maintenance costs, such as entanglement and undeclared dependencies, that exceed those of ordinary code \cite{Sculley2015}. Machine learning operations have been defined as the combination of principles, components, roles and architecture needed to deliver and maintain such systems \cite{Kreuzberger2023}.
+
+Shared code alone does not guarantee that a result can be rerun if the environment, the data version and the random seeds are not recorded. For that reason this research records the dataset checksum, the library versions and the seeds, and pins the versions in the container images.
+
+Containers package an application and its dependencies so that it runs the same way on different systems \cite{Merkel2014}. Infrastructure as code, the practice that Ansible follows, has been mapped in a systematic study that grouped the literature into tools, adoption, empirical studies and testing \cite{Rahman2019}.
+
+\textbf{Research gap.} The studies above show that duplicates, capture artefacts and weak splits can distort the evaluation of intrusion detectors, and that reproducible delivery matters for machine-learning systems. They do not show how much of a conventional IoTID20 score depends on duplicate records and identifier fields, and the base paper does not describe either. This research measures that dependence, reports the class composition of every split, and provides the pipeline needed to rerun the measurements. In summary, it adds three things to the literature above: a measurement of duplicate and identifier dependence for IoTID20, an account of how group and time splits alter the class composition of the training and test parts, and a rerunnable delivery pipeline whose claims are limited to what its checks verify.
+
+\section{Research Questions}\label{sec3}
+This research addresses three questions.
+\begin{itemize}
+\item \textbf{RQ1.} How many exact duplicates and repeated identifiers does IoTID20 contain?
+\item \textbf{RQ2.} How does the performance of a Random Forest baseline change when exact duplicates are removed before splitting and when identifier fields are excluded?
+\item \textbf{RQ3.} How does the performance change under a group-aware or chronological split, and what do those splits do to the class composition of the training and test parts?
+\end{itemize}
+The working hypothesis is that the conventional protocol is more optimistic than the leakage-aware ones. The hypothesis is not a presumed finding, because performance could rise, fall or stay similar.
+
+\section{Methodology}\label{sec4}
+Figure~\ref{fig:overview} gives the proposed methodology and Figure~\ref{fig:detailed} the detailed working pipeline. Every step below states its data source, the reason for performing it, and its output.
+
+\begin{figure}
+\centering
+\begin{tikzpicture}[node distance=5.5mm, every node/.style={font=\scriptsize\sffamily, align=center},
+  box/.style={rectangle, rounded corners=2pt, draw=black!60, minimum width=6.3cm, minimum height=0.72cm, text width=6.1cm, fill=#1}, arr/.style={-{Stealth[length=2mm]}, thick, black!70}]
+\node[box=blue!15] (a) {IoTID20 flow records (single labelled file)};
+\node[box=orange!25, below=of a] (b) {Dataset audit: duplicates, identifiers, class time span};
+\node[box=green!20, below=of b] (c) {Controlled variants: duplicate removal $\times$ identifier removal};
+\node[box=violet!20, below=of c] (d) {Evaluation protocols: random, group-aware, chronological};
+\node[box=cyan!20, below=of d] (e) {Leakage-safe pipeline fitted on the training part only};
+\node[box=red!15, below=of e] (f) {Metrics, overlap checks and class composition per split};
+\foreach \s/\t in {a/b,b/c,c/d,d/e,e/f} \draw[arr] (\s) -- (\t);
+\end{tikzpicture}
+\caption{Proposed Methodology.\label{fig:overview}}
+\end{figure}
+
+\begin{figure*}
+\centering
+\begin{tikzpicture}[node distance=4mm and 5mm, every node/.style={font=\scriptsize\sffamily, align=center},
+  box/.style={rectangle, rounded corners=2pt, draw=black!60, minimum height=0.9cm, text width=2.35cm, fill=#1}, arr/.style={-{Stealth[length=2mm]}, thick, black!70}]
+% row 1: data preparation
+\node[box=blue!15] (r1) {Read the labelled file};
+\node[box=blue!15, right=of r1] (r2) {Clean: infinities to missing, drop unlabelled rows, drop targets from inputs};
+\node[box=orange!25, right=of r2] (r3) {Audit: duplicates, conflicting labels, identifier statistics};
+\node[box=green!20, right=of r3] (r4) {Remove duplicates before any split (full or reduced feature space)};
+\node[box=green!20, right=of r4] (r5) {Remove identifier columns (optional)};
+% row 2: splitting
+\node[box=violet!20, below=11mm of r1] (s1) {Stratified random split, 80/20};
+\node[box=violet!20, right=of s1] (s2) {Stratified group split on one group column, first fold held out};
+\node[box=violet!20, right=of s2] (s3) {Chronological split, earlier 80\% to later 20\%};
+\node[box=red!15, right=of s3] (s4) {Check: no group overlap, both classes in both parts};
+\node[box=gray!20, right=of s4] (s5) {Skip and report the reason if a check fails};
+% row 3: model
+\node[box=cyan!20, below=11mm of s1] (m1) {Impute missing values (training part)};
+\node[box=cyan!20, right=of m1] (m2) {Scale numeric and encode categorical (training part)};
+\node[box=cyan!20, right=of m2] (m3) {ANOVA feature selection, up to 70 (training part)};
+\node[box=cyan!20, right=of m3] (m4) {Fit Random Forest (training part)};
+\node[box=yellow!30, right=of m4] (m5) {Apply fitted steps to the held-out part and predict};
+% row 4: reporting
+\node[box=yellow!30, below=11mm of m1] (o1) {Confusion matrix and per-class metrics};
+\node[box=yellow!30, right=of o1] (o2) {Repeat for five seeds};
+\node[box=yellow!30, right=of o2] (o3) {Mean and standard deviation};
+\node[box=red!15, right=of o3] (o4) {Class counts of both parts};
+\node[box=gray!20, right=of o4] (o5) {Results files and tables};
+\foreach \s/\t in {r1/r2,r2/r3,r3/r4,r4/r5,s1/s2,s2/s3,s3/s4,s4/s5,m1/m2,m2/m3,m3/m4,m4/m5,o1/o2,o2/o3,o3/o4,o4/o5} \draw[arr] (\s) -- (\t);
+\draw[arr] (r5.south) -- ++(0,-3mm) -| ($(s1.north)+(0,3mm)$) -- (s1.north);
+\draw[arr] (s5.south) -- ++(0,-3mm) -| ($(m1.north)+(0,3mm)$) -- (m1.north);
+\draw[arr] (m5.south) -- ++(0,-3mm) -| ($(o1.north)+(0,3mm)$) -- (o1.north);
+\end{tikzpicture}
+\caption{Detailed Methodology.\label{fig:detailed}}
+\end{figure*}
+
+\subsection{Data source, cleaning and audit}\label{sec4.1}
+\textbf{Data source.} The data is the IoTID20 CSV file from the Kaggle mirror cited by the base paper, 308,528,901 bytes with SHA-256 \texttt{2b4df767\ldots c3749}. It holds 625,783 records and 86 columns. The columns \texttt{Label}, \texttt{Cat} and \texttt{Sub\_Cat} are targets. The binary target \texttt{Label} has 585,710 Anomaly and 40,073 Normal records, and Anomaly is the positive class.
+
+\textbf{Cleaning.} Table~\ref{tab:steps} lists the cleaning steps and the reason for each. The same function prepares the data for the deployed model and for every experiment, so that no experiment uses a different preparation.
+
+\begin{table}
+\caption{Cleaning steps and reasons.\label{tab:steps}}
+\small
+\begin{tabular}{@{}p{3.6cm}p{4.2cm}@{}}\toprule
+\textbf{Step} & \textbf{Reason} \\
+\midrule
+Infinite values become missing & Rate features divide by zero durations; models cannot ingest infinity \\
+Rows without a label are dropped & A row without a target cannot be used for supervised learning \\
+Target columns are removed from the inputs & Prevents target leakage \\
+Empty columns are dropped & Nothing to learn \\
+Numeric text is converted to numbers & Keeps numeric features numeric \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Audit.} The audit counts records that repeat all input features together with the label, checks whether identical inputs ever carry different labels, and describes each identifier field: distinct values, rows sharing a value, the largest value's share, and the share of rows whose value occurs with a single label (label-pure rows). It parses the timestamps day first and records the first and last time of each class. The output is a JSON audit file that the manuscript tables read.
+
+\subsection{Baseline pipeline}\label{sec4.2}
+All experiments use one scikit-learn pipeline \cite{Pedregosa2011}. Numeric fields receive median imputation and standard scaling. Categorical fields receive most-frequent imputation and one-hot encoding, with unknown categories ignored. An ANOVA F-test selector keeps up to 70 encoded features, the same number as the base paper \cite{Zaki2026}, and a Random Forest with 50 trees, maximum depth 15, minimum leaf size 4 and square-root feature sampling classifies the flow. Hyperparameters are fixed and are not tuned for any experiment. Five seeds (42 to 46) vary the splits and the forest, and two parallel jobs are used.
+
+\subsection{Evaluation metrics}\label{sec4.3}
+With Anomaly as the positive class, the metrics follow from the counts of true positives (TP), false positives (FP), true negatives (TN) and false negatives (FN):
+\begin{align}
+\mathrm{Precision} &= \frac{TP}{TP+FP}, & \mathrm{Recall} &= \frac{TP}{TP+FN},\\
+\mathrm{FPR} &= \frac{FP}{FP+TN}, & F_1 &= \frac{2\,\mathrm{Precision}\cdot\mathrm{Recall}}{\mathrm{Precision}+\mathrm{Recall}}.
+\end{align}
+Normal-class recall equals one minus the false-positive rate. Macro F1 is the unweighted mean of the F1 scores of the two classes, so it is not dominated by the majority class. The primary metrics are macro F1, per-class recall and the false-positive rate. Accuracy and weighted F1 are secondary.
+
+\subsection{Experimental design}\label{sec4.4}
+Table~\ref{tab1} lists the experiments. Experiments A, A$_\mathrm{noid}$, B and C form a 2$\times$2 factorial design (duplicates kept or removed, identifiers kept or removed) under the same split, so effects can be attributed to a single factor. Experiment C2 removes duplicates again after the identifiers are dropped, because rows that differ only in identifying fields become identical. Experiments D1 to D3 change the split.
+
+\begin{table*}
+\caption{Experimental design. All experiments use the pipeline of the Methodology and an 80/20 split.\label{tab1}}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}llll@{}}\toprule
+\textbf{Exp.} & \textbf{Data} & \textbf{Features} & \textbf{Split} \\
+\midrule
+A & All rows & All 83 & Stratified random \\
+A$_\mathrm{noid}$ & All rows & Identifiers removed (79) & Stratified random \\
+B & Exact duplicates removed & All 83 & Stratified random \\
+C & As B & Identifiers removed (79) & Stratified random \\
+C2 & Duplicates removed in the reduced space & Identifiers removed (79) & Stratified random \\
+D1 & As C2 & Identifiers removed (79) & Stratified group split by \texttt{Flow\_ID} \\
+D2 & As C2 & Identifiers removed (79) & Stratified group split by \texttt{Src\_IP} \\
+D3 & As C2 & Identifiers removed (79) & Chronological, earlier 80\% to later 20\% \\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\subsection{Data leakage and its prevention}\label{sec4.5}
+Leakage is any route by which information from the held-out part reaches training. Seven measures prevent it in this research.
+\begin{itemize}
+\item \textbf{Targets are never inputs.} \texttt{Label}, \texttt{Cat} and \texttt{Sub\_Cat} are removed from the inputs.
+\item \textbf{Duplicates are removed before the split.} A record and its copy cannot then fall on opposite sides.
+\item \textbf{Fitted preprocessing sees training data only.} Imputation, scaling, encoding and feature selection are steps of one pipeline fitted on the training part and then applied to the held-out part. The ANOVA scores are computed from training labels only.
+\item \textbf{Identifier fields are removed in the reduced experiments}, so their label information cannot be used.
+\item \textbf{Group splits are checked for overlap.} No \texttt{Flow\_ID} or \texttt{Src\_IP} value appears in both parts, and the group column itself is not a model input.
+\item \textbf{No tuning on the held-out part.} Hyperparameters are fixed in advance.
+\item \textbf{No oversampling is used}, so no synthetic records can be generated from held-out data.
+\end{itemize}
+Algorithm~\ref{alg:random} gives the random-split evaluation and Algorithm~\ref{alg:group} the group-aware evaluation.
+
+\begin{algorithm}
+\caption{Leakage-safe random-split evaluation}\label{alg:random}
+\begin{algorithmic}[1]
+\Require records $D=(X,y)$, identifier columns $I$, flags $\mathit{dedup}\in\{\mathrm{none},\mathrm{full},\mathrm{reduced}\}$ and $\mathit{dropId}$, seeds $S$
+\Ensure mean and standard deviation of each metric over $S$
+\If{$\mathit{dedup}=\mathrm{full}$} \State keep the first record of each distinct $(X,y)$ in $D$ \EndIf
+\If{$\mathit{dropId}$} \State $X \gets X \setminus I$ \EndIf
+\If{$\mathit{dedup}=\mathrm{reduced}$} \State keep the first record of each distinct $(X,y)$ in $D$ \EndIf
+\ForAll{$s \in S$}
+  \State $(T,H) \gets$ stratified 80/20 split of $D$ with seed $s$
+  \State fit preprocessing $\varphi$ on $T$ only
+  \State train classifier $f$ on $\varphi(T)$
+  \State $\hat{y} \gets f(\varphi(H))$
+  \State store $\mathrm{metrics}(y_H,\hat{y})$ and the class counts of $T$ and $H$
+\EndFor
+\State \Return mean and standard deviation of the stored metrics
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}
+\caption{Group-aware evaluation}\label{alg:group}
+\begin{algorithmic}[1]
+\Require deduplicated, identifier-free records $D=(X,y)$, group labels $g$, seed $s$
+\Ensure metrics on the held-out part, or a reason for skipping
+\State split $D$ into $K=5$ stratified group folds with seed $s$
+\State $(T,H) \gets$ (all other folds, first fold)
+\If{$g(T)\cap g(H)\neq\emptyset$ \textbf{or} $T$ or $H$ lacks a class}
+  \State \Return skipped with the reason
+\EndIf
+\State fit preprocessing $\varphi$ and classifier $f$ on $T$ only
+\State \Return $\mathrm{metrics}(y_H, f(\varphi(H)))$ and the class counts of $T$ and $H$
+\end{algorithmic}
+\end{algorithm}
+
+\textbf{Chronological split.} For Experiment D3 the records are ordered by timestamp, the earliest 80\% form the training part and the latest 20\% the held-out part, and the run is skipped if either part lacks a class.
+
+\section{System Architecture, DevOps Pipeline, and Reproducibility}\label{sec5}
+\subsection{Architecture}\label{sec5.1}
+The prototype that serves the trained baseline has three tiers (Table~\ref{tab:arch}). The tiers run as separate containers on one bridge network, so only the web port is exposed.
+
+\begin{table}
+\caption{Tiers of the prototype.\label{tab:arch}}
+\small
+\begin{tabular}{@{}p{1.5cm}p{2.8cm}p{3.3cm}@{}}\toprule
+\textbf{Tier} & \textbf{Technology} & \textbf{Role} \\
+\midrule
+Interface & Angular 22, nginx & Login, prediction form, history; proxies \texttt{/api} \\
+API & PHP 8.3, Slim 4, SQLite, Composer & Accounts, bearer tokens, validation, history, CORS, calls the model service \\
+Model service & Python 3.12, Flask 3.1.3, scikit-learn 1.9.1 & Loads the fitted pipeline and returns class and probabilities \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The PHP API stores only the SHA-256 hash of each login token, hashes passwords with bcrypt, and returns a rejected input as an error without storing it. The model file is not part of the image. It is mounted read-only, because it is a research artefact that is excluded from version control.
+
+\subsection{Containers and configuration}\label{sec5.2}
+Each tier has its own Dockerfile and ignore file. The built images are 74.1 MB (interface), 685 MB (model service) and 714 MB (API), tagged with a semantic version and \texttt{latest}. A single \texttt{docker compose up -d --build} command builds and starts the stack, and ports, origins, token lifetime and model paths come from an environment file with a documented template. The PHP API is published on the loopback address only. On a development machine with the real model, the three running containers used about 485 MiB in total (45, 125 and 314 MiB) and stayed there after 100 predictions.
+
+\subsection{Decoupled and combined pipelines}\label{sec5.3}
+Four GitHub Actions workflows are used. The three component pipelines have path filters, so a change to one tier triggers only its own pipeline. The PHP pipeline runs a syntax check, static analysis at the strictest level used (PHPStan level 8) and 31 PHPUnit tests, then archives a production build. The frontend pipeline runs ESLint, five unit tests and the production build. A model-service pipeline runs 9 service tests and 8 dataset tests. In the pull-request runs these three pipelines took between 19 and 32 seconds each.
+
+The combined pipeline starts every container with Docker Compose and runs ten end-to-end PHPUnit tests that use curl against the running stack: registration and login, schema and sample retrieval, a prediction followed by listing and retrieving it, rejection of invalid input, isolation between users, CORS preflight and token revocation. It took 1 minute 47 seconds. The deployment job of the static demonstration depends on this pipeline, so a failing assertion blocks it, and the server-side deployment script refuses a commit without a successful run.
+
+The combined pipeline uses a small synthetic model with the same bundle structure as the real one, because the real model is trained on a 308 MB file kept out of version control. It therefore verifies the wiring between tiers and not detection quality.
+
+\subsection{Cloud deployment and configuration management}\label{sec5.4}
+The deployment procedure targets one Ubuntu virtual machine on AWS EC2 with a restrictive security group that admits SSH only from the administrator's address and HTTP from anywhere. A bootstrap script installs Docker, the model is copied separately, and a deployment script starts the stack. \todo{instance type, region, launch date, public address} \todo{measured deployment metrics from the collect-metrics script: memory, build time, health and prediction latency}
+
+Ansible reaches the running containers through the Docker connection plugin. An idempotent playbook checks that every container is running, installs Python only where it is missing, installs and verifies htop and curl, and fails if either tool does not run. On a development machine, the first run changed five tasks across the three containers and a second run reported no changes. \todo{Ansible output captured on the EC2 instance}
+
+\subsection{Reproducibility}\label{sec5.5}
+The repository holds the audit and experiment scripts, the dataset sample and data dictionary, pinned library versions, fixed seeds, the pipelines and the deployment files. The experiment record stores the dataset checksum and the software versions (Python 3.12.10, scikit-learn 1.9.1, pandas 2.3.3, NumPy 2.5.5). The full file is not committed, so a reader must download it and verify the checksum. A balanced 5,000-row sample is committed for demonstration and testing only. On the development machine a prediction took a mean of 0.47 seconds through the whole stack, almost all of it spent in model inference. \todo{repository release tag and archived DOI}
+
+\section{Results}\label{sec6}
+\subsection{Dataset audit}\label{sec6.1}
+Of the 625,783 records, 214,078 (34.2\%) repeat all 83 input features and the label of an earlier record. They comprise 212,603 Anomaly records (36.3\% of that class) and 1,475 Normal records (3.7\%). No group of identical inputs carries conflicting labels. Once the four identifier fields are removed, 364,360 records are duplicates, so 150,282 more rows differ only in identifying fields. After the 214,078 duplicates are removed, 411,705 records remain, and 36.5\% of those collapse further when identifiers are dropped.
+
+Table~\ref{tab:id} describes the identifier fields. Every timestamp value is label-pure, and 99.8\% of records have a label-pure \texttt{Flow\_ID}, whereas the two address fields are label-pure for far fewer records. All 40,073 Normal records were captured between 04:56:14 and 05:01:15 on 20 May 2019, before the first Anomaly record (26 May 2019).
+
+\begin{table}
+\caption{Identifier fields in the 625,783 records.\label{tab:id}}
+\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+\textbf{Field} & \textbf{Distinct} & \textbf{Shared} & \textbf{Top (\%)} & \textbf{Pure (\%)} \\
+\midrule
+\texttt{Flow\_ID} & 64,064 & 565,483 & 8.3 & 99.8 \\
+\texttt{Src\_IP} & 57,985 & 568,081 & 35.5 & 23.0 \\
+\texttt{Dst\_IP} & 478 & 625,718 & 26.3 & 30.8 \\
+\texttt{Timestamp} & 4,304 & 625,500 & 0.5 & 100.0 \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\footnotesize Shared: rows sharing a value with another row. Top: largest value's share of rows. Pure: label-pure rows.
+\end{table}
+
+\subsection{Best and second-best results}\label{sec6.2}
+Table~\ref{tab2} reports the two best experiments by macro F1, averaged over five seeds; the remaining experiments are in the Appendix. Experiment A, the conventional protocol, reached 99.87\% accuracy and 0.9945 macro F1, and reproduced the recorded baseline of 99.8666\% accuracy. Experiment B, which removes duplicates before splitting, was second best with the same macro F1 to four decimals. About 2\% of Normal flows were flagged as Anomaly in both. The experiments with identifiers removed or with whole groups held out scored lower; their values and the class composition of every split are given in the Appendix.
+
+\begin{table*}
+\caption{Best and second-best results by macro F1 (mean $\pm$ sample standard deviation over five seeds). Anomaly is the positive class.\label{tab2}}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lrrcccc@{}}\toprule
+\textbf{Exp.} & \textbf{Rows} & \textbf{Features} & \textbf{Accuracy} & \textbf{Macro F1} & \textbf{Normal recall} & \textbf{FPR} \\
+\midrule
+\MainResultRows
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\subsection{Comparison with other studies}\label{sec6.3}
+Table~\ref{tab:compare} places the baseline of this research next to the base paper and the other IoTID20 studies listed in the comparison table of the base paper. The rows for other studies are taken from that table and the original studies were not checked. The studies differ in splits, preprocessing, row counts and averaging, so the table shows that the problem has been addressed with many models, and it does not rank them.
+
+\begin{table*}
+\caption{Binary IoTID20 results from the literature and this research. The base paper is marked with an asterisk. Rows for other studies are as compiled in the comparison table of the base paper \cite{Zaki2026}. A dash means the value was not reported there. For this research, precision and recall refer to the Anomaly class and F1 is the weighted F1.\label{tab:compare}}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}llllcccc@{}}\toprule
+\textbf{Study} & \textbf{Year} & \textbf{Model} & \textbf{Split} & \textbf{Accuracy} & \textbf{Precision} & \textbf{Recall} & \textbf{F1} \\
+\midrule
+Alkahtani and Aldhyani & 2021 & CNN-LSTM & not stated & 0.9880 & --- & --- & --- \\
+Alonazi et al. & 2022 & LSTM & not stated & 0.9890 & --- & --- & --- \\
+Nguyen and Le & 2023 & MRDT-SAINT & not stated & 0.9441 & 0.8946 & 0.9284 & 0.9071 \\
+El Hariri et al. & 2023 & CNN-LSTM & not stated & 0.9949 & 0.9949 & --- & --- \\
+Adefemi et al. & 2025 & CNN-GRU (SMOTE) & not stated & 0.9983 & 0.9983 & 0.9982 & 0.9983 \\
+Hamam et al. & 2025 & Feature selection + ML & not stated & 0.9990 & 0.9990 & 0.9990 & 0.9990 \\
+\textbf{Zaki et al.$^{*}$} & 2026 & CNN-GRU-attention (ADASYN) & 80/20 & 1.0000 & 1.0000 & 1.0000 & 1.0000 \\
+This research, A & 2026 & Random Forest & 80/20 stratified & 0.9987 & 0.9986 & 1.0000 & 0.9987 \\
+This research, B & 2026 & Random Forest, deduplicated & 80/20 stratified & 0.9981 & 0.9980 & 1.0000 & 0.9981 \\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+The baseline of this research scores close to the published deep models under the same kind of random split. The audit shows that a large share of those records are duplicates, and the Appendix shows that the score falls when whole flows or addresses are held out, so the similarity of the headline figures does not indicate the same behaviour on new traffic.
+
+\subsection{Chronological split}\label{sec6.4}
+Experiment D3 could not be evaluated. For every seed, the training or held-out part lacked one of the two classes. Because every Normal record precedes every Anomaly record, the chronological cut at 25 July 2019, 03:27 placed all 40,073 Normal records and 460,553 Anomaly records in the training part and only Anomaly records (125,157) in the held-out part. The deduplicated data behave the same way: its 27,530 Normal records all fall in the training part, leaving a held-out part of 52,285 Anomaly records. A held-out part with one class cannot measure Normal recall or the false-positive rate.
+
+\section{Discussion}\label{sec7}
+The ordering of macro F1 is consistent with the hypothesis. It was highest under the conventional random split (0.9945), lower with duplicates and identifiers removed (0.9865), and lower again when whole flows (0.910) or whole source addresses (0.856) were held out (Appendix). Removing exact duplicates had no visible effect on macro F1, and removing identifiers had a small effect. The group splits produced the largest differences, but they changed both how related the training and test records are and the class composition of both parts, so the experiments show that a high random-split score does not carry over to these splits and do not show how much of the gap each cause explains.
+
+The largest losses fell on the Normal class. Under D2 an accuracy of 0.986 hid a Normal recall of 0.648, which would be a high false-alarm rate in practice. Reporting accuracy alone would have concealed this, which supports reporting macro F1, per-class recall and the false-positive rate. The share of rows that differ only in identifying fields (36.5\% of the deduplicated set) shows that exact-duplicate removal on the full feature set is not enough to remove repeated behaviour.
+
+One property of the data bears on every experiment. The Normal class comes from one short capture session and the Anomaly class from later sessions, so the capture session is confounded with the label. Every timestamp value and almost every \texttt{Flow\_ID} occurs with a single label (Table~\ref{tab:id}), so those fields could identify the class without any behavioural information. Removing the four identifier fields lowered macro F1 only slightly, so the remaining 79 features still separate the classes well, and the identifiers are not the only route by which session effects can reach a model. Hold-out experiments for the Normal class draw on a single session, so even the group splits test generalisation to unseen flows and hosts within that session and not to new environments.
+
+These results do not show that IoTID20 is unusable or that other published models are inflated. The group splits change which flows are used for training and testing and also the class composition of both parts, so part of the drop can reflect fewer Normal training records or a harder test set. This is the caution that block-based validation carries in general \cite{Roberts2017}, and the present design cannot separate the effects.
+
+On the engineering side, the pipelines show that the prototype builds and that its tiers work together, but they do not show model quality, because the combined pipeline uses a synthetic model. The deployment evidence remains to be supplied. \todo{discuss the measured EC2 metrics once collected}
+
+\section{Limitations}\label{sec8}
+\begin{itemize}
+\item The model is a Random Forest baseline. Conclusions about it do not automatically transfer to the CNN--GRU--attention model of the base paper.
+\item Exact duplicate removal does not remove near-duplicates. Group splits depend on the chosen grouping column, they changed the class distribution substantially, and only the first fold was used for each seed.
+\item The chronological evaluation could not be completed, so temporal generalisation is not assessed. All Normal records come from one five-minute session, so no experiment tests the Normal class on a different capture session or network.
+\item Timestamps were parsed day first, which matches the raw strings.
+\item IoTID20 binary classification does not evaluate zero-day attacks or attack sub-category confusion.
+\item Row counts differ between dataset mirrors, so absolute numbers may differ from other studies.
+\item Hyperparameters were fixed and not tuned for each experiment.
+\item The comparison with other studies relies on the table of the base paper and on figures that were not independently checked.
+\item The cloud deployment uses plain HTTP and open registration, so it is a demonstration and not a secured service.
+\item Benchmark results do not establish performance on live networks, and the prototype is not a security control.
+\end{itemize}
+
+\section{Conclusion and Future Work}\label{sec9}
+Measured on IoTID20, a Random Forest baseline that scored 0.9945 macro F1 under a random record split kept nearly the same score when exact duplicates were removed, lost a little when identifying fields were removed, and scored much lower when entire flows or source addresses were held out of training (macro F1 0.910 and 0.856), although these splits also altered the class composition. The Normal class suffered most. It comes from a single five-minute capture that precedes all attack traffic, which prevented a chronological evaluation and confounds class with capture session. Studies that report IoTID20 results from random record splits should state how duplicates, identifiers and related flows were handled, and should report per-class metrics. The audit script, the experiment script and the containerised application are in the project repository so that every number can be regenerated.
+
+Future work will test whether the same dependence appears for the deep model of the base paper, will build group splits that preserve class composition, will add near-duplicate detection, and will evaluate on a dataset whose classes are captured in overlapping time periods. The deployment will also be extended with encrypted transport and controlled registration.
+
+\section*{Glossary}
+\small\noindent
+\textbf{ADASYN}: Adaptive Synthetic sampling. \textbf{AI}: artificial intelligence. \textbf{ANOVA}: analysis of variance. \textbf{API}: application programming interface. \textbf{ARP}: Address Resolution Protocol. \textbf{AWS}: Amazon Web Services. \textbf{CI}: continuous integration. \textbf{CIC}: Canadian Institute for Cybersecurity. \textbf{CNN}: convolutional neural network. \textbf{CORS}: cross-origin resource sharing. \textbf{CSV}: comma-separated values. \textbf{DevOps}: development and operations. \textbf{DoS}: denial of service. \textbf{EC2}: Elastic Compute Cloud. \textbf{FN}: false negative. \textbf{FP}: false positive. \textbf{FPR}: false-positive rate. \textbf{GRU}: gated recurrent unit. \textbf{HTTP}: Hypertext Transfer Protocol. \textbf{IDS}: intrusion detection system. \textbf{IoT}: Internet of Things. \textbf{JSON}: JavaScript Object Notation. \textbf{KDD}: Knowledge Discovery and Data Mining. \textbf{LSTM}: long short-term memory. \textbf{MB}: megabyte. \textbf{ML}: machine learning. \textbf{PHP}: PHP: Hypertext Preprocessor. \textbf{ProWRAS}: Progressive Weighted Random Augmentation Sampling (oversampling method of the base paper). \textbf{RF}: Random Forest. \textbf{ROC}: receiver operating characteristic. \textbf{SHA}: Secure Hash Algorithm. \textbf{SMOTE}: Synthetic Minority Oversampling Technique. \textbf{SSH}: Secure Shell. \textbf{TN}: true negative. \textbf{TP}: true positive. \textbf{UNSW}: University of New South Wales.
+\normalsize
+
+\bmsubsection*{Author Contributions}
+\textbf{Muhammad Huzaif Amir:} conceptualisation, methodology, software, investigation, formal analysis, writing -- original draft, writing -- review and editing.
+
+\bmsubsection*{Acknowledgments}
+A generative AI assistant (Claude, Anthropic) was used to help write code and to draft and edit the manuscript. \todo{author to confirm and finalise the AI-use disclosure as required by the journal; the author ran and checked the experiments and takes responsibility for the content}
+
+\bmsubsection*{Financial Disclosure}
+None reported.
+
+\bmsubsection*{Conflicts of Interest}
+The author declares no conflicts of interest.
+
+\bmsubsection*{Data Availability Statement}
+The IoTID20 dataset is publicly available on Kaggle. The code, the experiment results, a documented 5,000-row sample, the deployment files and this manuscript's source are available at \url{https://github.com/Huzaif072/iotid20-intrusion-detection}. The trained model and the full raw data are not included in the repository.
+
+\bibliography{refs}
+
+\section*{Appendix: Complete Results}
+Table~\ref{tab:all} gives every experiment and Figure~\ref{fig:results} summarises macro F1 and Normal recall. Table~\ref{tab:split} shows the class counts of the training and held-out parts, and Table~\ref{tab:more} gives secondary metrics and resource use. Times were measured on a single machine with two parallel jobs and are indicative only. All values are generated from the experiment output files.
+
+\begin{table*}
+\caption{All experiments (mean $\pm$ sample standard deviation over five seeds). Anomaly is the positive class. Experiment D3 produced no result.\label{tab:all}}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lrrcccc@{}}\toprule
+\textbf{Exp.} & \textbf{Rows} & \textbf{Features} & \textbf{Accuracy} & \textbf{Macro F1} & \textbf{Normal recall} & \textbf{FPR} \\
+\midrule
+\AllResultRows
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\begin{figure}
+\centering
+\includegraphics[width=\columnwidth]{results_by_experiment.pdf}
+\caption{Macro F1 and Normal-class recall by experiment (mean and standard deviation over five seeds).\label{fig:results}}
+\end{figure}
+
+\begin{table*}
+\caption{Class counts of the training and held-out parts (Anomaly and Normal). Random-split counts are the same for every seed; ranges cover the five seeds.\label{tab:split}}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lrrrrr@{}}\toprule
+\textbf{Exp.} & \textbf{Train Anomaly} & \textbf{Train Normal} & \textbf{Test Anomaly} & \textbf{Test Normal} & \textbf{Test share (\%)} \\
+\midrule
+\SplitRows
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\begin{table*}
+\caption{Secondary metrics and resource use, means over five seeds.\label{tab:more}}
+\begin{tabular*}{\textwidth}{@{\extracolsep\fill}lccccrrr@{}}\toprule
+\textbf{Exp.} & \textbf{Weighted F1} & \textbf{Anomaly recall} & \textbf{Anomaly precision} & \textbf{Normal precision} & \textbf{Train (s)} & \textbf{Inference (ms/1000)} & \textbf{Size (MB)} \\
+\midrule
+\SecondaryRows
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\clearpage
+\end{document}
