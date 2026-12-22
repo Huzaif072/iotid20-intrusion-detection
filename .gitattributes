@@ -13,4 +13,4 @@
 *.jpg binary
 *.jpeg binary
 *.joblib binary
-*.pkl binary
+*.pkl binary*.sh text eol=lf
