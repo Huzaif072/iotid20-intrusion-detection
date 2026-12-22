@@ -32,7 +32,7 @@
 
 \address[1]{\orgdiv{Software Engineering, }\orgname{Air University, }\orgaddress{\state{Islamabad, }\country{Pakistan}}}
 
-\corres{Muhammad Huzaif Amir (\todo{author email address})}
+\corres{Muhammad Huzaif Amir (\email{232006@students.au.edu.pk})}
 
 \keywords{intrusion detection | Internet of Things | IoTID20 | data leakage | duplicate records | evaluation methodology | reproducibility | DevOps}
 
@@ -333,7 +333,7 @@ The three images were built on the instance in 81 seconds, and the deployment sc
 Ansible reaches the running containers through the Docker connection plugin. An idempotent playbook checks that every container is running, installs Python only where it is missing, installs and verifies htop and curl, and fails if either tool does not run. On the instance, the first run changed five tasks (two in each of the interface and API containers and one in the model-service container), and a second run reported no changes. The instance was started from the commit that the combined pipeline had verified.
 
 \subsection{Reproducibility}\label{sec5.5}
-The repository holds the audit and experiment scripts, the dataset sample and data dictionary, pinned library versions, fixed seeds, the pipelines and the deployment files. The experiment record stores the dataset checksum and the software versions (Python 3.12.10, scikit-learn 1.9.1, pandas 2.3.3, NumPy 2.5.5). The full file is not committed, so a reader must download it and verify the checksum. A balanced 5,000-row sample is committed for demonstration and testing only. On the development machine a prediction took a mean of 0.47 seconds through the whole stack, almost all of it spent in model inference, and on the EC2 instance it took 0.46 seconds. \todo{repository release tag and archived DOI}
+The repository holds the audit and experiment scripts, the dataset sample and data dictionary, pinned library versions, fixed seeds, the pipelines and the deployment files. The experiment record stores the dataset checksum and the software versions (Python 3.12.10, scikit-learn 1.9.1, pandas 2.3.3, NumPy 2.5.5). The full file is not committed, so a reader must download it and verify the checksum. A balanced 5,000-row sample is committed for demonstration and testing only. On the development machine a prediction took a mean of 0.47 seconds through the whole stack, almost all of it spent in model inference, and on the EC2 instance it took 0.46 seconds. The version of the repository described in this paper is release v1.0.0; no archived DOI has been assigned.
 
 \section{Results}\label{sec6}
 \subsection{Dataset audit}\label{sec6.1}

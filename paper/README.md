@@ -5,6 +5,9 @@ Compiled PDF: [`Journal_Manuscript.pdf`](Journal_Manuscript.pdf). Source: `main.
 
 > **Status: draft v1.** It follows the structure and rules of `Research_Paper_Mistakes_Guide.pdf`, but it is **not** a finished paper. It still needs the second-model review, the author's rewrite in their own words, verification of every reference against its source, and the evidence marked `TODO`. See [`VERIFICATION.md`](VERIFICATION.md).
 
+## Citing the code
+The version described by the paper is the GitHub release `v1.0.0`. No DOI is assigned. A DOI can be added later by archiving the release with Zenodo, which is optional.
+
 ## Build
 ```bash
 # needs Docker; no local TeX installation required
